@@ -1,0 +1,477 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Board · columns · cards · drag states
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(300px, 1fr);
+  gap: 16px;
+  padding: 20px 30px 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+/* ═══ column ══════════════════════════════════════════════════════════ */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--elev-2) 62%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(16px) saturate(1.2);
+  transition:
+    background var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease),
+    box-shadow var(--t-2) var(--ease);
+  animation: rise var(--t-4) var(--ease) backwards;
+  animation-delay: calc(180ms + var(--i) * 70ms);
+}
+
+/* Live drop target: the whole column warms toward its own accent. */
+.column[data-over='true'] {
+  background: color-mix(in srgb, var(--accent) 7%, var(--elev-2));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 0 34px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.column__head {
+  position: relative;
+  padding: 15px 16px 13px;
+  flex: 0 0 auto;
+}
+
+.column__top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.column__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--accent) 70%, transparent);
+  rotate: 45deg;
+  flex: 0 0 auto;
+}
+
+.column__title {
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  color: var(--fg);
+}
+
+.column__count {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  color: var(--fg-4);
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+}
+
+.column__count b {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.column__add {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-xs);
+  color: var(--fg-4);
+  transition:
+    color var(--t-1) var(--ease),
+    background var(--t-1) var(--ease),
+    transform var(--t-2) var(--spring);
+}
+
+.column__add:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transform: rotate(90deg);
+}
+
+.column__brief {
+  margin-top: 4px;
+  font-size: var(--step--2);
+  color: var(--fg-4);
+  letter-spacing: 0.01em;
+}
+
+/* Hairline that draws itself in on load — a small reward for arriving. */
+.column__rule {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 55%,
+    transparent 100%
+  );
+  transform-origin: left;
+  animation: drawRule var(--t-4) var(--ease) backwards;
+  animation-delay: calc(420ms + var(--i) * 70ms);
+}
+
+.column__scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 11px 14px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* ── empty state ──────────────────────────────────────────────────────── */
+
+.column__empty {
+  margin: auto 0;
+  padding: 26px 18px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-2);
+  text-align: center;
+  animation: fade var(--t-3) var(--ease);
+}
+
+.column__empty svg {
+  margin: 0 auto 10px;
+  color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.column__empty p {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--step-2);
+  line-height: 1.3;
+  color: var(--fg-3);
+  letter-spacing: var(--track-display);
+}
+
+.column__empty button {
+  margin-top: 12px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--fg-3);
+  border-bottom: 1px solid var(--line-2);
+  padding-bottom: 1px;
+  transition: color var(--t-1) var(--ease), border-color var(--t-1) var(--ease);
+}
+
+.column__empty button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Shown instead of the copy above when a filter hides everything. */
+.column__empty--filtered p {
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: var(--step--1);
+  letter-spacing: var(--track-tight);
+}
+
+/* ═══ card ════════════════════════════════════════════════════════════ */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px 11px 15px;
+  border-radius: var(--r-md);
+  background: var(--elev-3);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  cursor: grab;
+  text-align: left;
+  overflow: hidden;
+  transition:
+    border-color var(--t-1) var(--ease),
+    background var(--t-1) var(--ease),
+    box-shadow var(--t-2) var(--ease),
+    transform var(--t-2) var(--ease);
+  animation: rise var(--t-3) var(--ease) backwards;
+  animation-delay: calc(340ms + var(--i) * 32ms);
+}
+
+/* A hairline of light along the top edge, as on a physical card. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sheen) 30%, var(--sheen) 70%, transparent);
+  pointer-events: none;
+}
+
+.card:hover {
+  background: var(--elev-4);
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+/* Priority spine — read the urgency of a whole column at a glance. */
+.card__spine {
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 3px;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--pri, var(--pri-normal));
+  transition: inset var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease);
+}
+
+.card[data-priority='high'] .card__spine {
+  --pri: var(--pri-high);
+  box-shadow: 0 0 12px -2px var(--pri-high);
+}
+
+.card[data-priority='low'] .card__spine {
+  --pri: var(--pri-low);
+  inset: 16px auto 16px 0;
+}
+
+.card:hover .card__spine {
+  inset: 5px auto 5px 0;
+}
+
+.card__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px 0 6px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tag) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tag) 28%, transparent);
+  color: color-mix(in srgb, var(--tag) 78%, var(--fg));
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+
+.tag i {
+  width: 5px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: var(--tag);
+}
+
+.card__title {
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: var(--track-tight);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.card[data-status='done'] .card__title {
+  color: var(--fg-2);
+}
+
+.card__desc {
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--fg-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 1px;
+  min-height: 24px;
+}
+
+.card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-4);
+}
+
+.card__avatars {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+.card__avatars > * {
+  margin-left: -6px;
+}
+
+.card__avatars > *:first-child {
+  margin-left: 0;
+}
+
+/* ── due badge ────────────────────────────────────────────────────────── */
+
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--fg-3);
+  background: var(--sheen);
+  border: 1px solid transparent;
+}
+
+.due[data-tone='overdue'] {
+  color: var(--danger);
+  background: var(--danger-wash);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.due[data-tone='today'] {
+  color: var(--ember);
+  background: var(--ember-wash);
+  border-color: var(--ember-line);
+}
+
+.due[data-tone='soon'] {
+  color: var(--col-progress);
+  background: color-mix(in srgb, var(--col-progress) 12%, transparent);
+  border-color: color-mix(in srgb, var(--col-progress) 26%, transparent);
+}
+
+/* Overdue work should tug at the eye — but only while it is still live. */
+.due[data-tone='overdue']::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: currentColor;
+  animation: pulseDot 2s var(--ease-in-out) infinite;
+}
+
+.card[data-status='done'] .due {
+  color: var(--fg-4);
+  background: var(--sheen);
+  border-color: transparent;
+  opacity: 0.7;
+}
+
+.card[data-status='done'] .due::before {
+  display: none;
+}
+
+/* ═══ drag states ═════════════════════════════════════════════════════ */
+
+/* The card left behind in the column: a ghost slot, not a gap. */
+.card--ghost {
+  opacity: 1;
+  animation: none;
+}
+
+.card--ghost > * {
+  visibility: hidden;
+}
+
+.card--ghost {
+  background: color-mix(in srgb, var(--accent, var(--ember)) 6%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent, var(--ember)) 40%, transparent);
+  box-shadow: none;
+}
+
+.card--ghost::after {
+  display: none;
+}
+
+/* The card under the pointer. Lifted, tilted, and clearly airborne. */
+.card--overlay {
+  cursor: grabbing;
+  animation: none;
+  border-color: var(--line-3);
+  background: var(--elev-4);
+  box-shadow: var(--shadow-lift);
+  transform: rotate(2.2deg) scale(1.028);
+  transition: none;
+}
+
+.card--overlay .card__spine {
+  inset: 5px auto 5px 0;
+}
+
+body.is-dragging {
+  cursor: grabbing;
+}
+
+body.is-dragging .card:hover {
+  transform: none;
+}
+
+/* ═══ skeleton board ══════════════════════════════════════════════════ */
+
+.skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  background: var(--elev-3);
+  border: 1px solid var(--line);
+  animation: fade var(--t-3) var(--ease) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+/* ═══ responsive ══════════════════════════════════════════════════════ */
+
+@media (max-width: 860px) {
+  .board {
+    grid-auto-columns: minmax(270px, 86vw);
+    gap: 12px;
+    padding: 14px 18px 18px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .column {
+    scroll-snap-align: center;
+  }
+}

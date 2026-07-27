@@ -1,0 +1,606 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Shell · atmosphere · rail · masthead · toolbar
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.shell {
+  position: relative;
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Two slow, oversized colour fields well below the content. They give the
+   near-black canvas depth that a flat fill can never have. */
+.shell__aurora {
+  position: fixed;
+  inset: -30% -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 38% at 14% 6%, var(--aurora-a), transparent 70%),
+    radial-gradient(40% 42% at 88% 16%, var(--aurora-b), transparent 72%),
+    radial-gradient(52% 44% at 62% 104%, var(--aurora-c), transparent 76%);
+  filter: blur(18px);
+  animation: drift 34s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, 1.5%, 0) scale(1.06);
+  }
+}
+
+/* Film grain. Without it the large flat panels read as flat vector; with it
+   they read as a printed surface. */
+.shell__grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+.stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ═══ left rail ═══════════════════════════════════════════════════════ */
+
+.rail {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 0 16px;
+  background: color-mix(in srgb, var(--elev-1) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.3);
+  border-right: 1px solid var(--line);
+}
+
+.rail__mark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  padding: 0 2px;
+}
+
+.rail__mark i {
+  display: block;
+  width: 5px;
+  border-radius: var(--r-pill);
+  background: var(--bar-color);
+  animation: markRise var(--t-4) var(--spring) backwards;
+}
+
+.rail__mark i:nth-child(1) {
+  height: 22px;
+  --bar-color: var(--ember);
+  animation-delay: 60ms;
+}
+.rail__mark i:nth-child(2) {
+  height: 15px;
+  --bar-color: var(--col-progress);
+  animation-delay: 130ms;
+}
+.rail__mark i:nth-child(3) {
+  height: 9px;
+  --bar-color: var(--col-done);
+  animation-delay: 200ms;
+}
+
+@keyframes markRise {
+  from {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0;
+  }
+}
+
+.rail__nav,
+.rail__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.rail__nav {
+  flex: 1;
+}
+
+.rail__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-md);
+  color: var(--fg-3);
+  transition:
+    color var(--t-1) var(--ease),
+    background var(--t-1) var(--ease);
+}
+
+.rail__btn:hover {
+  color: var(--fg);
+  background: var(--sheen);
+}
+
+.rail__btn[aria-current='true'] {
+  color: var(--ember);
+  background: var(--ember-wash);
+}
+
+/* Ember tick that slides in on the active rail item. */
+.rail__btn[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  width: 3px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  background: var(--ember);
+  box-shadow: 0 0 12px var(--ember-glow);
+  animation: rise var(--t-2) var(--ease);
+}
+
+.rail__sep {
+  width: 22px;
+  height: 1px;
+  background: var(--line-2);
+}
+
+.rail__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(150deg, var(--ember), #8b4a2f);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-1);
+  cursor: default;
+}
+
+/* ═══ masthead ════════════════════════════════════════════════════════ */
+
+.masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding: 26px 30px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.masthead__id {
+  min-width: 0;
+  animation: rise var(--t-4) var(--ease) backwards;
+}
+
+.masthead__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-3);
+  margin-bottom: 10px;
+}
+
+.masthead__eyebrow b {
+  color: var(--fg-2);
+  font-weight: 500;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--col-done);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--col-done) 60%, transparent);
+  animation: pulseDot 2.6s var(--ease-in-out) infinite;
+}
+
+.live-dot[data-mode='sandbox'] {
+  background: var(--col-progress);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--col-progress) 60%, transparent);
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+.masthead__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: var(--track-display);
+  color: var(--fg);
+}
+
+.masthead__title em {
+  font-style: italic;
+  color: var(--ember);
+}
+
+.masthead__sub {
+  margin-top: 10px;
+  max-width: 46ch;
+  font-size: var(--step--1);
+  color: var(--fg-3);
+  line-height: 1.55;
+}
+
+.masthead__sub b {
+  color: var(--fg-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── pulse panel ──────────────────────────────────────────────────────── */
+
+.pulse {
+  flex: 0 0 auto;
+  min-width: 300px;
+  padding: 14px 18px 13px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--elev-2) 70%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-1);
+  animation: rise var(--t-4) var(--ease) 90ms backwards;
+}
+
+.pulse__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+}
+
+.pulse__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pulse__value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: var(--track-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.pulse__value[data-tone='alert'] {
+  color: var(--danger);
+}
+
+.pulse__value[data-tone='good'] {
+  color: var(--col-done);
+}
+
+/* The unit rides with the numeral rather than sitting on the same optical
+   weight as it. */
+.pulse__value small {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-left: 2px;
+  color: var(--fg-4);
+}
+
+.pulse__pending {
+  color: var(--fg-4);
+  opacity: 0.6;
+}
+
+.pulse__label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+  white-space: nowrap;
+}
+
+.pulse__divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--line);
+}
+
+.pulse__meter {
+  position: relative;
+  height: 3px;
+  margin-top: 14px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.pulse__meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ember), var(--col-done));
+  transition: width var(--t-4) var(--ease);
+}
+
+/* ═══ toolbar ═════════════════════════════════════════════════════════ */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 30px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  backdrop-filter: blur(12px);
+  animation: rise var(--t-4) var(--ease) 140ms backwards;
+}
+
+.toolbar__spacer {
+  flex: 1;
+}
+
+.searchbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(300px, 40vw);
+}
+
+.searchbox svg {
+  position: absolute;
+  left: 11px;
+  color: var(--fg-4);
+  pointer-events: none;
+}
+
+.searchbox input {
+  width: 100%;
+  height: 34px;
+  padding: 0 34px 0 34px;
+  border-radius: var(--r-sm);
+  background: var(--elev-2);
+  border: 1px solid var(--line);
+  font-size: var(--step--1);
+  transition:
+    border-color var(--t-1) var(--ease),
+    box-shadow var(--t-1) var(--ease);
+}
+
+.searchbox input::placeholder {
+  color: var(--fg-4);
+}
+
+.searchbox input:focus {
+  border-color: var(--ember-line);
+  box-shadow: 0 0 0 3px var(--ember-wash);
+}
+
+.searchbox kbd {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.searchbox__clear {
+  position: absolute;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-xs);
+  color: var(--fg-3);
+}
+
+.searchbox__clear:hover {
+  color: var(--fg);
+  background: var(--sheen);
+}
+
+/* ── filter chips ─────────────────────────────────────────────────────── */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--elev-2);
+  font-size: var(--step--1);
+  font-weight: 550;
+  color: var(--fg-3);
+  white-space: nowrap;
+  transition:
+    color var(--t-1) var(--ease),
+    background var(--t-1) var(--ease),
+    border-color var(--t-1) var(--ease);
+}
+
+.chip:hover {
+  color: var(--fg);
+  border-color: var(--line-2);
+}
+
+.chip[aria-pressed='true'],
+.chip[data-active='true'] {
+  color: var(--fg);
+  background: var(--ember-wash);
+  border-color: var(--ember-line);
+}
+
+.chip__swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--swatch, var(--fg-4));
+}
+
+.chip__count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-4);
+}
+
+.chip--reset {
+  color: var(--ember);
+  border-color: var(--ember-line);
+  background: transparent;
+}
+
+/* ── avatar stack in the toolbar ──────────────────────────────────────── */
+
+.stack {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+
+.stack > * {
+  margin-right: -7px;
+  transition: transform var(--t-1) var(--ease);
+}
+
+.stack:hover > * {
+  margin-right: -2px;
+}
+
+.stack > *:last-child {
+  margin-right: 0;
+}
+
+.stack__more {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-pill);
+  background: var(--elev-4);
+  border: 1.5px solid var(--elev-1);
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* ═══ responsive ══════════════════════════════════════════════════════ */
+
+@media (max-width: 1120px) {
+  .pulse {
+    min-width: 0;
+    width: 100%;
+  }
+  .pulse__row {
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 860px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 14px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rail__nav,
+  .rail__foot {
+    flex-direction: row;
+  }
+
+  .rail__nav {
+    justify-content: flex-start;
+  }
+
+  .rail__sep {
+    width: 1px;
+    height: 20px;
+  }
+
+  .rail__btn[aria-current='true']::before {
+    left: auto;
+    bottom: -8px;
+    width: 18px;
+    height: 3px;
+  }
+
+  .masthead {
+    padding: 18px 18px 16px;
+    gap: 18px;
+  }
+
+  .masthead__sub {
+    display: none;
+  }
+
+  .pulse__value {
+    font-size: 24px;
+  }
+
+  .toolbar {
+    padding: 10px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toolbar__spacer {
+    flex: 0 0 4px;
+  }
+
+  .searchbox {
+    width: 190px;
+    flex: 0 0 auto;
+  }
+
+  .searchbox kbd {
+    display: none;
+  }
+}

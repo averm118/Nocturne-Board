@@ -1,0 +1,152 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   NOCTURNE — design tokens
+
+   One ember accent carries every call to action. Four column hues carry
+   status. Everything else is a neutral derived from a single warm ink ramp,
+   so the interface never competes with the work sitting on it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── type ───────────────────────────────────────────────────────────── */
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Manrope', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --step--2: 0.6875rem; /* 11px — mono micro-labels           */
+  --step--1: 0.8125rem; /* 13px — meta, captions              */
+  --step-0: 0.875rem;   /* 14px — interface default           */
+  --step-1: 0.9375rem;  /* 15px — card titles                 */
+  --step-2: 1.125rem;   /* 18px — panel headings              */
+  --step-3: 1.5rem;     /* 24px — section display             */
+  --step-4: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); /* masthead */
+
+  --track-mono: 0.14em;
+  --track-tight: -0.011em;
+  --track-display: -0.018em;
+
+  /* ── geometry ───────────────────────────────────────────────────────── */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  --rail-w: 68px;
+  --col-w: 336px;
+  --panel-w: 480px;
+
+  /* ── motion ─────────────────────────────────────────────────────────── */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-1: 110ms;
+  --t-2: 200ms;
+  --t-3: 340ms;
+  --t-4: 620ms;
+
+  /* ── fixed hues (identical in both themes so status never shifts) ───── */
+  --pri-low: #7c8593;
+  --pri-normal: #4fb3d9;
+  --pri-high: #f4593f;
+
+  /* ── film grain, shared ─────────────────────────────────────────────── */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── DARK: ink & ember (default) ──────────────────────────────────────── */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #08090b;
+  --bg-deep: #050507;
+  --elev-1: #0e1014; /* rails, bars      */
+  --elev-2: #14171c; /* columns          */
+  --elev-3: #1a1e25; /* cards            */
+  --elev-4: #222731; /* card hover, pops */
+
+  --line: rgba(255, 255, 255, 0.062);
+  --line-2: rgba(255, 255, 255, 0.11);
+  --line-3: rgba(255, 255, 255, 0.2);
+
+  --fg: #f0ece5;
+  --fg-2: #a4a8b1;
+  --fg-3: #747881;
+  --fg-4: #4b4f58;
+
+  --ember: #ff6a3d;
+  --ember-hi: #ff8a63;
+  --ember-ink: #1a0d07;
+  --ember-wash: rgba(255, 106, 61, 0.13);
+  --ember-line: rgba(255, 106, 61, 0.36);
+  --ember-glow: rgba(255, 106, 61, 0.3);
+
+  --col-todo: #99a2b1;
+  --col-progress: #efb661;
+  --col-review: #8b92f6;
+  --col-done: #3ecf8e;
+
+  --danger: #ff5a5a;
+  --danger-wash: rgba(255, 90, 90, 0.12);
+
+  --sheen: rgba(255, 255, 255, 0.055);
+  --scrim: rgba(4, 4, 6, 0.72);
+  --grain-opacity: 0.032;
+  --aurora-a: rgba(255, 106, 61, 0.16);
+  --aurora-b: rgba(139, 146, 246, 0.13);
+  --aurora-c: rgba(62, 207, 142, 0.07);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.4), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.45), 0 22px 48px -14px rgba(0, 0, 0, 0.75);
+  --shadow-lift: 0 10px 22px rgba(0, 0, 0, 0.5), 0 34px 70px -18px rgba(0, 0, 0, 0.85);
+}
+
+/* ── LIGHT: parchment & ember ─────────────────────────────────────────── */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f3efe8;
+  --bg-deep: #eae5dc;
+  --elev-1: #fbf9f5;
+  --elev-2: #f7f4ee;
+  --elev-3: #ffffff;
+  --elev-4: #fffdfa;
+
+  --line: rgba(28, 24, 18, 0.09);
+  --line-2: rgba(28, 24, 18, 0.15);
+  --line-3: rgba(28, 24, 18, 0.26);
+
+  --fg: #191713;
+  --fg-2: #575349;
+  --fg-3: #837d72;
+  --fg-4: #a9a396;
+
+  --ember: #d94a19;
+  --ember-hi: #ef5f2c;
+  --ember-ink: #fff6f1;
+  --ember-wash: rgba(217, 74, 25, 0.09);
+  --ember-line: rgba(217, 74, 25, 0.3);
+  --ember-glow: rgba(217, 74, 25, 0.24);
+
+  --col-todo: #6c7484;
+  --col-progress: #b07a12;
+  --col-review: #5a61d4;
+  --col-done: #10855a;
+
+  --danger: #cf3535;
+  --danger-wash: rgba(207, 53, 53, 0.1);
+
+  --sheen: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(38, 33, 26, 0.34);
+  --grain-opacity: 0.038;
+  --aurora-a: rgba(217, 74, 25, 0.11);
+  --aurora-b: rgba(90, 97, 212, 0.09);
+  --aurora-c: rgba(16, 133, 90, 0.07);
+
+  --shadow-1: 0 1px 2px rgba(60, 50, 36, 0.08);
+  --shadow-2: 0 1px 2px rgba(60, 50, 36, 0.07), 0 6px 16px -6px rgba(60, 50, 36, 0.16);
+  --shadow-3: 0 2px 6px rgba(60, 50, 36, 0.1), 0 18px 40px -12px rgba(60, 50, 36, 0.24);
+  --shadow-lift: 0 8px 18px rgba(60, 50, 36, 0.14), 0 30px 60px -16px rgba(60, 50, 36, 0.3);
+}

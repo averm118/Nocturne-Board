@@ -1,0 +1,19 @@
+node_modules
+dist
+dist-ssr
+.vite
+*.local
+
+# Secrets — never commit real keys
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
