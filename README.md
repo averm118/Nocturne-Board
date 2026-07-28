@@ -20,16 +20,11 @@ Two screens: a landing page at `/` and the board itself at `/board`.
 ## Table of contents
 
 - [What's in the box](#whats-in-the-box)
-- [Running it](#running-it)
-- [Supabase setup](#supabase-setup)
 - [Database schema](#database-schema)
 - [Security model](#security-model)
 - [Design](#design)
 - [Architecture](#architecture)
 - [Keyboard](#keyboard)
-- [Tests](#tests)
-- [Deploying](#deploying)
-- [Trade-offs](#trade-offs)
 
 ---
 
