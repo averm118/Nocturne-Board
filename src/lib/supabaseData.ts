@@ -142,13 +142,25 @@ class SupabaseData implements DataClient {
     }
   }
 
-  /** Populate a first-run board. No-op once the account holds anything. */
+  /**
+   * Populate a first-run board. No-op once the account holds anything.
+   *
+   * "Anything" has to mean members and labels too, not just tasks. Clearing the
+   * board is a thing people do on purpose, and an empty `tasks` table is not
+   * evidence of a fresh account. Re-running the inserts against a used one
+   * fails loudly on `labels` (unique on user_id, name) — and quietly duplicates
+   * the whole team on `members`, which carries no such constraint.
+   */
   async seed(): Promise<void> {
-    const { count, error } = await this.db
-      .from('tasks')
-      .select('id', { count: 'exact', head: true })
-    if (error) throw explain(error, 'check your board')
-    if ((count ?? 0) > 0) return
+    const [taskCount, memberCount, labelCount] = await Promise.all([
+      this.db.from('tasks').select('id', { count: 'exact', head: true }),
+      this.db.from('members').select('id', { count: 'exact', head: true }),
+      this.db.from('labels').select('id', { count: 'exact', head: true }),
+    ])
+    const failure = taskCount.error ?? memberCount.error ?? labelCount.error
+    if (failure) throw explain(failure, 'check your board')
+    const held = (taskCount.count ?? 0) + (memberCount.count ?? 0) + (labelCount.count ?? 0)
+    if (held > 0) return
 
     const userId = this.userId
 

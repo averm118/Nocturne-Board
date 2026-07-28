@@ -75,7 +75,9 @@ class SandboxData implements DataClient {
   }
 
   async seed(): Promise<void> {
-    if (this.state.tasks.length > 0) return
+    // Members and labels count as "used" too. Judging freshness on tasks alone
+    // means clearing the board and reloading resurrects the whole demo set.
+    if (this.state.tasks.length + this.state.members.length + this.state.labels.length > 0) return
     const now = Date.now()
     const stamp = (i: number) => new Date(now - (SEED_TASKS.length - i) * 60_000).toISOString()
 
