@@ -1,5 +1,12 @@
 import { COLUMNS } from '../lib/constants'
-import { IconCheck, IconMessage, IconSearch, IconTag, IconUsers } from '../components/Icons'
+import {
+  IconCalendar,
+  IconCheck,
+  IconMessage,
+  IconSearch,
+  IconTag,
+  IconUsers,
+} from '../components/Icons'
 
 /**
  * Product visuals drawn in CSS rather than dropped in as screenshots — a PNG
@@ -122,6 +129,63 @@ export function MiniPalette() {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+/**
+ * The pull-quote's companion visual. The quote is about what a card tells you
+ * *before* you open it, so the art is a card with those signals called out —
+ * a stock photograph would have said nothing.
+ */
+export function AnnotatedCard() {
+  return (
+    <div className="anno">
+      <article className="anno__card">
+        <span className="anno__spine" aria-hidden="true" />
+
+        <div className="anno__tags">
+          <span className="tag" style={{ '--tag': '#a98bff' } as React.CSSProperties}>
+            <i aria-hidden="true" />
+            Design
+          </span>
+          <span className="tag" style={{ '--tag': '#5bc8e8' } as React.CSSProperties}>
+            <i aria-hidden="true" />
+            Research
+          </span>
+        </div>
+
+        <h4 className="anno__title">Audit the onboarding flow end to end</h4>
+        <p className="anno__desc">
+          Walk the full first-run experience on a cold account and note every place a new user has
+          to guess.
+        </p>
+
+        <footer className="anno__foot">
+          <span className="due" data-tone="overdue">
+            <IconCalendar size={11} />
+            Yesterday
+          </span>
+          <span className="anno__faces">
+            <span
+              className="avatar avatar--sm"
+              style={{ '--tint': '#a98bff', '--ring': 'var(--elev-3)' } as React.CSSProperties}
+            >
+              NR
+            </span>
+            <span
+              className="avatar avatar--sm"
+              style={{ '--tint': '#4fe7c4', '--ring': 'var(--elev-3)' } as React.CSSProperties}
+            >
+              TB
+            </span>
+          </span>
+        </footer>
+      </article>
+
+      <span className="anno__note anno__note--theme">Theme</span>
+      <span className="anno__note anno__note--urgency">Urgency</span>
+      <span className="anno__note anno__note--who">Who</span>
     </div>
   )
 }

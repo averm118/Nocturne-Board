@@ -687,13 +687,68 @@
   color: var(--fg);
 }
 
-.pop__opt[aria-pressed='true'] {
+.pop__opt[aria-pressed='true'],
+.pop__opt[aria-checked='true'] {
   color: var(--fg);
 }
 
 .pop__opt svg {
   margin-left: auto;
   color: var(--accent);
+}
+
+/* ── menu sections ────────────────────────────────────────────────────── */
+
+.pop__head {
+  padding: 8px 9px 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+.pop__rule {
+  height: 1px;
+  margin: 5px 0;
+  background: var(--line);
+}
+
+/* The Display menu carries hints and a segmented control, neither of which
+   fits the width a list of names needs. */
+.pop__menu--wide {
+  min-width: 244px;
+}
+
+.pop__hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--fg-4);
+  white-space: nowrap;
+}
+
+/* A checked row has both a hint and a tick; the tick claims `margin-left:auto`
+   from `.pop__opt svg`, so the hint gives up its own and sits inline. */
+.pop__opt svg ~ .pop__hint,
+.pop__opt .pop__hint + svg {
+  margin-left: 0;
+}
+
+.pop__opt .pop__hint {
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+.segmented--sm {
+  margin: 2px 0 4px;
+}
+
+.segmented--sm .segmented__item {
+  padding: 5px 8px;
+  font-size: var(--step--1);
 }
 
 .add-btn {

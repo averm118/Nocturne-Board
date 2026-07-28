@@ -49,6 +49,14 @@ export const STATUS_LABEL: Record<Status, string> = {
   done: 'Done',
 }
 
+/** One step to the right. `null` on Done — there is nowhere further to go. */
+export const NEXT_STATUS: Record<Status, Status | null> = {
+  todo: 'in_progress',
+  in_progress: 'in_review',
+  in_review: 'done',
+  done: null,
+}
+
 export const PRIORITY_LABEL: Record<Priority, string> = {
   low: 'Low',
   normal: 'Normal',
@@ -73,4 +81,5 @@ export const STORAGE_KEYS = {
   theme: 'nocturne.theme',
   sandbox: 'nocturne.sandbox.v1',
   seeded: 'nocturne.seeded',
+  display: 'nocturne.display.v1',
 } as const

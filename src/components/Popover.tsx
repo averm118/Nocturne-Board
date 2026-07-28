@@ -25,6 +25,12 @@ interface Props {
   children: ReactNode
   className?: string
   label?: string
+  /**
+   * `listbox` for a set of choices you pick from, `menu` where the children are
+   * `menuitem*` — a listbox holding menuitemradios is a contradiction screen
+   * readers announce badly.
+   */
+  role?: 'listbox' | 'menu'
 }
 
 interface Placement {
@@ -41,6 +47,7 @@ export function Popover({
   children,
   className = 'pop__menu',
   label,
+  role = 'listbox',
 }: Props) {
   const menuRef = useRef<HTMLDivElement>(null)
   const [placement, setPlacement] = useState<Placement | null>(null)
@@ -115,7 +122,7 @@ export function Popover({
     <div
       ref={menuRef}
       className={className}
-      role="listbox"
+      role={role}
       aria-label={label}
       style={{
         top: placement?.top ?? 0,

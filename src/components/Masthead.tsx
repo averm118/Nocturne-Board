@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Task } from '../lib/types'
+import { Distribution } from './Distribution'
+import type { Status, Task } from '../lib/types'
 import { daysUntil, pluralize } from '../lib/utils'
 
 export interface Stats {
@@ -121,6 +122,9 @@ interface Props {
   /** While the board is still fetching, show placeholders — a row of zeroes
    *  would read as a real (and wrong) answer. */
   loading?: boolean
+  tasks: Task[]
+  onJump: (status: Status) => void
+  canJump: boolean
 }
 
 /** One statistic: a numeral that counts up, or a placeholder while loading. */
@@ -148,55 +152,94 @@ function Stat({
   )
 }
 
-export function Masthead({ stats, mode, sessionTag, loading = false }: Props) {
+/**
+ * Two states in one header.
+ *
+ * At rest this is the editorial masthead. The moment you are actually working
+ * — filtering, searching, regrouping — the shell flips `data-dense` and the
+ * eyebrow, the sentence and four of the five statistics fold away, handing
+ * about 135px back to the columns. Every fold is a `1fr → 0fr` grid track, so
+ * nothing here carries a hard-coded height that could drift out of step with
+ * the type scale.
+ */
+export function Masthead({
+  stats,
+  mode,
+  sessionTag,
+  loading = false,
+  tasks,
+  onJump,
+  canJump,
+}: Props) {
   return (
     <header className="masthead">
       <div className="masthead__id">
-        <span className="masthead__eyebrow mono">
-          <i className="live-dot" data-mode={mode} aria-hidden="true" />
-          {mode === 'supabase' ? 'Guest session' : 'Local sandbox'}
-          {!loading && (
-            <>
-              {' · '}
-              <b>{sessionTag}</b>
-            </>
-          )}
-        </span>
+        <div className="masthead__fold">
+          <div>
+            <span className="masthead__eyebrow mono">
+              <i className="live-dot" data-mode={mode} aria-hidden="true" />
+              {mode === 'supabase' ? 'Guest session' : 'Local sandbox'}
+              {!loading && (
+                <>
+                  {' · '}
+                  <b>{sessionTag}</b>
+                </>
+              )}
+            </span>
+          </div>
+        </div>
 
         <h1 className="masthead__title">
           Nocturne <em>Board</em>
         </h1>
 
-        {loading ? (
-          <p className="masthead__sub">
-            <span className="skeleton" style={{ display: 'block', height: 12, width: '30ch' }} />
-          </p>
-        ) : (
-          <p className="masthead__sub">{brief(stats)}</p>
-        )}
+        <div className="masthead__fold">
+          <div>
+            {loading ? (
+              <p className="masthead__sub">
+                <span
+                  className="skeleton"
+                  style={{ display: 'block', height: 12, width: '30ch' }}
+                />
+              </p>
+            ) : (
+              <p className="masthead__sub">{brief(stats)}</p>
+            )}
+          </div>
+        </div>
       </div>
+
+      {!loading && <Distribution tasks={tasks} onJump={onJump} canJump={canJump} />}
 
       <section className="pulse" aria-label="Board summary">
         <div className="pulse__row">
-          <Stat value={stats.total} label="Total" loading={loading} />
+          {/* Folds sideways on the same principle: `1fr → 0fr` on a column
+              track, leaving the completion figure as the one survivor. */}
+          <div className="pulse__fold">
+            <div>
+              <div className="pulse__group">
+                <Stat value={stats.total} label="Total" loading={loading} />
 
-          <div className="pulse__divider" aria-hidden="true" />
+                <div className="pulse__divider" aria-hidden="true" />
 
-          <Stat value={stats.inFlight} label="In flight" loading={loading} />
-          <Stat
-            value={stats.done}
-            label="Shipped"
-            tone={stats.done > 0 ? 'good' : undefined}
-            loading={loading}
-          />
-          <Stat
-            value={stats.overdue}
-            label="Overdue"
-            tone={stats.overdue > 0 ? 'alert' : undefined}
-            loading={loading}
-          />
+                <Stat value={stats.inFlight} label="In flight" loading={loading} />
+                <Stat
+                  value={stats.done}
+                  label="Shipped"
+                  tone={stats.done > 0 ? 'good' : undefined}
+                  loading={loading}
+                />
+                <Stat
+                  value={stats.overdue}
+                  label="Overdue"
+                  tone={stats.overdue > 0 ? 'alert' : undefined}
+                  loading={loading}
+                />
 
-          <div className="pulse__divider" aria-hidden="true" />
+                <div className="pulse__divider" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
 
           <Stat value={stats.percent} label="Complete" unit="%" loading={loading} />
         </div>

@@ -55,6 +55,38 @@ describe('Nocturne board', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('adds a task from the tail of a column without leaving the board', async () => {
+    const user = await openBoard()
+
+    const inReview = screen.getByRole('region', { name: /^In Review,/ })
+    await user.click(within(inReview).getByRole('button', { name: /add a task to the end of In Review/i }))
+
+    const input = within(inReview).getByLabelText(/new task in In Review/i)
+    await user.type(input, 'Re-check the empty states{Enter}')
+
+    expect(await within(inReview).findByText('Re-check the empty states')).toBeInTheDocument()
+    // No modal was involved, and the field stays ready for the next one.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(input).toHaveValue(''))
+  })
+
+  it('hands a half-typed task from the column tail to the full composer', async () => {
+    const user = await openBoard()
+
+    const done = screen.getByRole('region', { name: /^Done,/ })
+    await user.click(within(done).getByRole('button', { name: /add a task to the end of Done/i }))
+    await user.type(within(done).getByLabelText(/new task in Done/i), 'Write the release note')
+    await user.click(within(done).getByRole('button', { name: /^details$/i }))
+
+    // The title survives the hand-off, and the composer opens on Done.
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/^title$/i)).toHaveValue('Write the release note')
+    expect(within(dialog).getByRole('button', { name: /^Done$/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   it('filters the board by title and offers a way back', async () => {
     const user = await openBoard()
 

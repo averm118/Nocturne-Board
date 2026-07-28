@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 import { AvatarStack } from './Avatar'
+import { DisplayMenu } from './DisplayMenu'
 import { Popover } from './Popover'
 import { IconChevronDown, IconCheck, IconPlus, IconSearch, IconX } from './Icons'
+import type { Display } from '../hooks/useDisplay'
 import { PRIORITIES, PRIORITY_LABEL } from '../lib/constants'
 import type { Label, Member, Priority } from '../lib/types'
 
@@ -41,6 +43,10 @@ interface Props {
   labels: Label[]
   overdueCount: number
   searchRef: React.RefObject<HTMLInputElement | null>
+  /** Drives the dense chrome — reaching for search means you are working. */
+  onSearchFocus: (focused: boolean) => void
+  display: Display
+  onDisplayChange: (next: Partial<Display>) => void
   onNewTask: () => void
   onManageTeam: () => void
 }
@@ -52,6 +58,9 @@ export function Toolbar({
   labels,
   overdueCount,
   searchRef,
+  onSearchFocus,
+  display,
+  onDisplayChange,
   onNewTask,
   onManageTeam,
 }: Props) {
@@ -70,6 +79,8 @@ export function Toolbar({
           placeholder="Filter tasks…"
           aria-label="Filter tasks by title"
           onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+          onFocus={() => onSearchFocus(true)}
+          onBlur={() => onSearchFocus(false)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setFilters({ ...filters, query: '' })
           }}
@@ -152,6 +163,8 @@ export function Toolbar({
       )}
 
       <div className="toolbar__spacer" />
+
+      <DisplayMenu display={display} onChange={onDisplayChange} />
 
       {members.length > 0 && (
         <button

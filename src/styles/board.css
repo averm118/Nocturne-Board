@@ -2,12 +2,15 @@
    Board · columns · cards · drag states
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Flex rather than grid: a collapsed column is 54px while its neighbours stay
+   elastic, and `grid-auto-columns` can only describe one track size for all of
+   them. `min-width` does the job the old `minmax(300px, …)` did, so the board
+   still scrolls sideways below four full columns. */
 .board {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(300px, 1fr);
+  display: flex;
+  align-items: stretch;
   gap: 16px;
   padding: 20px 30px 24px;
   overflow-x: auto;
@@ -21,6 +24,8 @@
    only four elements in the board pay for a backdrop-filter. */
 .column {
   position: relative;
+  flex: 1 1 0;
+  min-width: 300px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -52,6 +57,72 @@
   pointer-events: none;
 }
 
+/* A slow bloom rising off the floor of the pane. The column is full height
+   because it is a drop target, so its lower half is usually empty — this gives
+   that emptiness some depth and a trace of the column's own colour instead of
+   leaving a flat rectangle. `z-index: -1` keeps it under the cards; the
+   backdrop-filter above makes the column a stacking context, so it cannot
+   escape any further back than the glass. */
+.column::after {
+  content: '';
+  position: absolute;
+  inset: auto 1px 1px 1px;
+  z-index: -1;
+  height: 46%;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: radial-gradient(
+    130% 100% at 50% 100%,
+    color-mix(in srgb, var(--col) var(--floor-glow), transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+/* Jumped to from the distribution bar — one pulse of its own hue so the eye
+   knows which of four near-identical panes it was sent to. */
+.column[data-flash='true'] {
+  animation: columnFlash 900ms var(--ease);
+}
+
+@keyframes columnFlash {
+  0%,
+  100% {
+    border-color: var(--line);
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 0 -1px 0 var(--underside),
+      var(--shadow-2);
+  }
+  30% {
+    border-color: color-mix(in srgb, var(--col) 70%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 0 0 50px -8px color-mix(in srgb, var(--col) 40%, transparent),
+      0 0 44px -10px color-mix(in srgb, var(--col) 60%, transparent);
+  }
+}
+
+/* A card just landed here. Shorter and softer than the jump flash — this is a
+   confirmation, not a summons. */
+.column[data-landed='true'] {
+  animation: columnLanded 700ms var(--ease);
+}
+
+@keyframes columnLanded {
+  0% {
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 0 0 46px -8px color-mix(in srgb, var(--col) 45%, transparent),
+      var(--shadow-2);
+  }
+  100% {
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 0 -1px 0 var(--underside),
+      var(--shadow-2);
+  }
+}
+
 /* Live drop target: the pane takes on its own accent and lights from within. */
 .column[data-over='true'] {
   background: color-mix(in srgb, var(--col) 12%, var(--elev-2));
@@ -62,10 +133,19 @@
     0 0 44px -10px color-mix(in srgb, var(--col) 55%, transparent);
 }
 
+/* The hue was doing all its work through a 7px diamond. Washing the whole
+   header in it is what makes four near-identical panes tell themselves apart
+   from across the room. */
 .column__head {
   position: relative;
   padding: 15px 16px 13px;
   flex: 0 0 auto;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--col) var(--head-tint), transparent) 0%,
+    transparent 100%
+  );
 }
 
 .column__top {
@@ -105,8 +185,8 @@
   font-weight: 500;
 }
 
+.column__menu,
 .column__add {
-  margin-left: auto;
   display: grid;
   place-items: center;
   width: 26px;
@@ -119,10 +199,81 @@
     transform var(--t-2) var(--spring);
 }
 
+.column__menu {
+  margin-left: auto;
+}
+
+.column__menu:hover,
+.column__menu[aria-expanded='true'] {
+  color: var(--fg-2);
+  background: color-mix(in srgb, var(--col) 14%, transparent);
+}
+
+/* A non-manual sort is easy to forget you set — the trigger keeps saying so. */
+.column__menu[data-active='true'] {
+  color: var(--col);
+}
+
 .column__add:hover {
   color: var(--col);
   background: color-mix(in srgb, var(--col) 14%, transparent);
   transform: rotate(90deg);
+}
+
+/* ── sorted notice ────────────────────────────────────────────────────── */
+
+.column__sorted {
+  flex: 0 0 auto;
+  margin-bottom: 2px;
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--col) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--col) 24%, transparent);
+  font-size: var(--step--2);
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+
+/* ── collapsed ────────────────────────────────────────────────────────── */
+
+.column--collapsed {
+  flex: 0 0 54px;
+  min-width: 54px;
+}
+
+.column__strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 0 16px;
+  border-radius: inherit;
+  color: var(--fg-4);
+  cursor: pointer;
+  transition: color var(--t-1) var(--ease), background var(--t-1) var(--ease);
+}
+
+.column__strip:hover {
+  color: var(--fg-2);
+  background: color-mix(in srgb, var(--col) 8%, transparent);
+}
+
+.column__vtitle {
+  writing-mode: vertical-rl;
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The count sinks to the foot of the strip, where the tail would have been. */
+.column--collapsed .column__count {
+  margin-top: auto;
 }
 
 .column__brief {
@@ -208,6 +359,143 @@
   font-style: normal;
   font-size: var(--step--1);
   letter-spacing: var(--track-tight);
+}
+
+/* ── the tail: whatever the cards leave behind ────────────────────────── */
+
+/* Grows to absorb the leftover height, so the empty part of a column reads as
+   an invitation rather than as a box with nothing in it. In a full column it
+   collapses back to a single row. */
+.tail {
+  flex: 1 0 auto;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+}
+
+/* Outlined even at rest, faintly. An invisible target would leave the same
+   blank rectangle it is meant to solve — the dashes are what tell you the
+   space is spoken for. */
+button.tail {
+  align-items: flex-start;
+  padding: 12px 13px;
+  border: 1px dashed color-mix(in srgb, var(--line) 62%, transparent);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease);
+}
+
+.tail__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+  color: var(--fg-4);
+  transition:
+    color var(--t-1) var(--ease),
+    opacity var(--t-1) var(--ease);
+}
+
+.tail__cue svg {
+  transition: transform var(--t-2) var(--spring);
+}
+
+button.tail:hover {
+  background: color-mix(in srgb, var(--col) 7%, transparent);
+  border-color: color-mix(in srgb, var(--col) 32%, transparent);
+}
+
+button.tail:hover .tail__cue {
+  color: var(--col);
+}
+
+button.tail:hover .tail__cue svg {
+  transform: rotate(90deg);
+}
+
+/* Mid-drag the tail is a landing strip, not a button — the cue would compete
+   with the drop preview for the same patch of glass. */
+body.is-dragging .tail {
+  pointer-events: none;
+}
+
+body.is-dragging .tail__cue {
+  opacity: 0;
+}
+
+.column[data-over='true'] .tail {
+  background: color-mix(in srgb, var(--col) 6%, transparent);
+  border-color: color-mix(in srgb, var(--col) 24%, transparent);
+}
+
+/* ── the tail, writing ────────────────────────────────────────────────── */
+
+.tail--open {
+  min-height: 0;
+  justify-content: flex-start;
+}
+
+/* Shaped like the card it is about to become, carrying the column's own hue,
+   so the draft already sits in the row it will occupy. */
+.tail__draft {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  background-color: var(--elev-3);
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--col) var(--tint-hi), transparent) 0%,
+    color-mix(in srgb, var(--col) var(--tint-lo), transparent) 58%,
+    transparent 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--col) 42%, var(--line));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    var(--shadow-2);
+  animation: rise var(--t-2) var(--ease);
+}
+
+.tail__input {
+  width: 100%;
+  min-height: 42px;
+  max-height: 150px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--track-tight);
+}
+
+.tail__input:focus {
+  outline: none;
+}
+
+.tail__input::placeholder {
+  color: var(--fg-4);
+  font-weight: 500;
+}
+
+.tail__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tail__cancel {
+  margin-left: auto;
 }
 
 /* ═══ card ════════════════════════════════════════════════════════════ */
@@ -337,13 +625,229 @@
   background: var(--tag);
 }
 
+.card__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .card__title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--step-1);
   font-weight: 600;
   line-height: 1.36;
   letter-spacing: var(--track-tight);
   color: var(--fg);
   overflow-wrap: anywhere;
+}
+
+/* ── complete ring ────────────────────────────────────────────────────── */
+
+/* Quiet enough to ignore on a board you are only reading, obvious the moment
+   you point at the card. Optically nudged down to sit on the title's x-height
+   rather than its ascender. */
+.card__ring {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line-2);
+  color: transparent;
+  transition:
+    border-color var(--t-1) var(--ease),
+    background var(--t-1) var(--ease),
+    color var(--t-1) var(--ease);
+}
+
+button.card__ring {
+  cursor: pointer;
+}
+
+.card:hover button.card__ring {
+  border-color: color-mix(in srgb, var(--col-done) 55%, var(--line-2));
+  color: color-mix(in srgb, var(--col-done) 60%, transparent);
+}
+
+button.card__ring:hover {
+  background: color-mix(in srgb, var(--col-done) 20%, transparent);
+  border-color: var(--col-done);
+  color: var(--col-done);
+}
+
+.card__ring[data-done] {
+  background: color-mix(in srgb, var(--col-done) 26%, transparent);
+  border-color: color-mix(in srgb, var(--col-done) 70%, transparent);
+  color: var(--col-done);
+}
+
+/* ── hover actions ────────────────────────────────────────────────────── */
+
+/* A floating pill rather than an inline row: the top-right of a card is
+   already spoken for by labels, and a cluster that reflowed them on hover
+   would make the whole column jump. */
+.card__actions {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--elev-solid);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  translate: 0 -3px;
+  pointer-events: none;
+  transition:
+    opacity var(--t-1) var(--ease),
+    translate var(--t-2) var(--ease);
+}
+
+.card:hover .card__actions,
+.card:focus-within .card__actions,
+.card__actions[data-open] {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+/* The pointer has to leave the card to reach an open menu. */
+.card__actions[data-open] {
+  opacity: 1;
+}
+
+.card__act {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-xs);
+  color: var(--fg-3);
+  cursor: pointer;
+  transition: background var(--t-1) var(--ease), color var(--t-1) var(--ease);
+}
+
+.card__act:hover,
+.card__act[aria-expanded='true'] {
+  background: var(--sheen);
+  color: var(--fg);
+}
+
+/* Mid-drag the cluster would follow the card around under the pointer. */
+body.is-dragging .card__actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Grouped by something a drop cannot write — the card is still readable and
+   openable, it just does not pretend it can be dragged. */
+.card[data-static] {
+  cursor: pointer;
+}
+
+/* ── reaching Done ────────────────────────────────────────────────────── */
+
+/* A light sweeps the card once, and the ring fills. The board's other motion
+   is all arrival choreography that fires on load; this is the only thing that
+   marks work actually finishing. */
+.card[data-celebrate]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--col-done) 42%, transparent) 50%,
+    transparent 70%
+  );
+  animation: doneSweep 760ms var(--ease);
+}
+
+@keyframes doneSweep {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
+  }
+}
+
+.card[data-celebrate] .card__ring {
+  animation: ringPop 620ms var(--spring);
+}
+
+@keyframes ringPop {
+  0% {
+    scale: 1;
+  }
+  38% {
+    scale: 1.32;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* ── compact density ──────────────────────────────────────────────────── */
+
+.board[data-density='compact'] .card {
+  gap: 5px;
+  padding: 8px 10px 8px 12px;
+}
+
+.board[data-density='compact'] .card__title {
+  font-size: var(--step-0);
+  line-height: 1.3;
+}
+
+/* One line instead of two: compact is for scanning a long column, and the
+   second line of a description is the first thing you stop reading. */
+.board[data-density='compact'] .card__desc {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.board[data-density='compact'] .card__foot {
+  min-height: 20px;
+}
+
+.board[data-density='compact'] .column__scroll {
+  gap: 6px;
+}
+
+/* ── inline rename ────────────────────────────────────────────────────── */
+
+.card[data-renaming] {
+  cursor: default;
+}
+
+.card__rename {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  background: var(--bg-deep);
+  border: 1px solid var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+  resize: none;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: var(--track-tight);
+}
+
+.card__rename:focus {
+  outline: none;
 }
 
 .card[data-status='done'] .card__title {
@@ -521,13 +1025,21 @@ body.is-dragging .card:hover {
 
 @media (max-width: 860px) {
   .board {
-    grid-auto-columns: minmax(270px, 86vw);
     gap: 12px;
     padding: 14px 18px 18px;
     scroll-snap-type: x mandatory;
   }
 
+  /* One column at a time, swiped between — `flex-basis` carries the width the
+     old `grid-auto-columns: minmax(270px, 86vw)` used to. */
   .column {
+    flex: 0 0 86vw;
+    min-width: 270px;
     scroll-snap-align: center;
+  }
+
+  .column--collapsed {
+    flex: 0 0 54px;
+    min-width: 54px;
   }
 }

@@ -62,7 +62,30 @@ Two screens: a landing page at `/` and the board itself at `/board`.
 6. **Search & filtering** — a filter box plus dropdown filters for priority, assignee and label, an
    overdue toggle, and a **⌘K command palette** for jumping straight to a task.
 7. **Board summary** — live counts for total / in flight / shipped / overdue, a completion meter,
-   and a plain-English sentence under the title that changes with the state of your board.
+   a stacked distribution bar in the four column hues, and a plain-English sentence under the title
+   that changes with the state of your board.
+
+### Beyond the brief
+
+| | |
+|---|---|
+| **Regroup the board** | Group by status, priority, assignee or due date. The columns are rebuilt from whichever dimension you pick, and a drop *sets that property* — drag a card into **High** and it becomes high priority |
+| **Per-column sort** | Manual, priority, due date or newest, chosen per column. A view overlay only: it never renumbers `position`, so the order you arranged by hand is still underneath |
+| **Collapsible columns** | Fold a column into a labelled 54px strip. It still accepts drops |
+| **Card quick actions** | Advance, set priority, assign and rename from a hover cluster, plus a one-click complete ring — no dialog for any of it |
+| **Density & field toggles** | Comfortable or compact, and switch off any card row you don't want to see |
+| **Chrome that collapses** | The masthead folds to a single bar the moment you start working, handing ~95px back to the columns |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/display-menu.png" alt="The Display menu"><br><em>Display: what the columns <em>are</em>, how tight the cards sit, and which rows a card may show. All view state, none of it edits a task.</em></td>
+<td width="50%"><img src="docs/screenshots/group-by-assignee.png" alt="Grouped by assignee"><br><em>Grouped by assignee — each column takes that person's own colour, role and empty-state line. Dropping a card here reassigns it.</em></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/card-actions.png" alt="Card hover actions"><br><em>Point at a card: rename, priority, assign, advance — plus a complete ring. No dialog for any of it.</em></td>
+<td><img src="docs/screenshots/collapsed-column-light.png" alt="A collapsed column"><br><em>A folded column keeps its hue, its count and its ability to accept a drop.</em></td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -228,10 +251,41 @@ bars and overlays pay for a `backdrop-filter`; cards are frosted chips resting o
 already-blurred pane, which keeps the blur count to about eight elements. A `@supports not
 (backdrop-filter: …)` block swaps in an opaque tint so text never lands on raw pattern.
 
+**The tail of a column** — a column runs the full height of the board because it is a drop target,
+so on a tall display two thirds of it can be empty glass with nothing to say. That leftover space is
+a control: it grows to absorb whatever the cards leave behind, outlines itself faintly so the region
+reads as spoken for, and opens an inline draft shaped like the card it is about to become, tinted in
+that column's hue. Enter files the task and keeps the field open — adding work is usually a burst,
+not a single act — and *Details* hands the half-typed title to the full composer. Mid-drag the cue
+fades out and the strip becomes a landing zone, because a button and a drop preview should not
+compete for the same patch of glass. A slow bloom in the column's colour rises off the floor of the
+pane underneath it all, so even an empty column has depth rather than a flat bottom edge.
+
+![To Do resting with its zone outlined, In Progress with the inline draft open](docs/screenshots/column-tail.png)
+
+**Chrome that gets out of the way** — at rest this is an editorial masthead: eyebrow, wordmark,
+a sentence about your board. The moment you filter, search or regroup, the shell flips `data-dense`
+and the eyebrow, the sentence and four of the five statistics fold away, handing about 95px back to
+the columns. Every fold is a `1fr → 0fr` grid track rather than a measured height, so nothing here
+can drift out of step with the type scale.
+
+It deliberately **never** folds mid-drag. dnd-kit measures every droppable rect when a drag starts,
+and moving the columns 95px up in flight sends the card somewhere the pointer isn't — so the value
+is latched for the duration. Blurring the search box by clicking a card is exactly that hazard.
+
+**Motion that marks change, not just arrival** — the load choreography above fires once. These fire
+when the board actually changes: cards **FLIP** into place when you filter or regroup rather than
+cutting, the destination column blooms in its own hue as a card lands, and reaching Done sweeps a
+light across the card while the ring fills. The FLIP runs through `element.animate()` rather than
+inline styles, because dnd-kit owns `style.transform` on exactly those elements and a React
+re-render would wipe a CSS transition out from under it.
+
 **Details worth looking for**
 
 - A staggered page-load: columns rise on a 70 ms cadence, cards on 32 ms, and each column's accent
   rule draws itself in from the left.
+- Each column header is washed in its own hue, so four near-identical panes of glass are legible
+  from across the room.
 - The priority spine on each card grows taller on hover.
 - Mid-drag, the target column lights **from within** in its own hue and a dashed ghost slot shows
   exactly where the card will land; the airborne card carries its own blur, because there is no
@@ -264,6 +318,13 @@ Three things worth calling out:
   for legibility on near-black). The rhythm change is most of why the reference page works.
 - **The product visuals are CSS, not screenshots.** A PNG would be frozen in one theme; these
   follow the light/dark toggle and stay sharp at any pixel density.
+
+Where the reference puts a customer photograph beside its testimonial, this page puts an **annotated
+task card** — the pull-quote is about what a card tells you *before* you open it, so the art shows
+exactly that: the labels marked "theme", the priority spine and overdue badge marked "urgency", the
+avatar stack marked "who". Stock photography would have said nothing.
+
+![The annotated card beside the pull-quote](docs/screenshots/landing-annotated-card.png)
 
 Routing is a ~30-line path-based hook rather than a router dependency — which does mean the host
 needs an SPA rewrite, so `vercel.json`, `netlify.toml` and `public/_redirects` are all included.
@@ -333,8 +394,10 @@ in flight.
 | `Space` | Pick up / drop the focused card |
 | `↑ ↓ ← →` | Move a picked-up card between positions and columns |
 | `Enter` | Open the focused card |
+| `↵` | File the task in a column's inline draft, or commit an inline rename |
+| `⇧↵` | Line break inside that draft instead of filing it |
 | `⌘↵` | Submit the composer or post a comment |
-| `Esc` | Close a dialog, clear filters, cancel a drag |
+| `Esc` | Close a dialog, discard an inline draft or rename, clear filters, cancel a drag |
 
 The board is fully operable without a pointer, and drag moves are announced to screen readers.
 

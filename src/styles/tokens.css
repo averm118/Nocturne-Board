@@ -103,6 +103,12 @@
   --tint-hi: 20%;
   --tint-lo: 5%;
 
+  /* Bloom off the floor of an under-filled column. */
+  --floor-glow: 11%;
+
+  /* Hue wash behind a column header. */
+  --head-tint: 15%;
+
   --pri-low: #8c87a8;
   --pri-normal: #6fa8ff;
   --pri-high: #ff4040;
@@ -176,6 +182,10 @@
      percentages would read as solid colour rather than a tint. */
   --tint-hi: 13%;
   --tint-lo: 3%;
+
+  /* Same bloom, dialled back — it is sitting on a bright pane, not near-black. */
+  --floor-glow: 7%;
+  --head-tint: 11%;
 
   --pri-low: #7a849b;
   --pri-normal: #2179ce;

@@ -14,14 +14,16 @@ const PRIORITY_TINT: Record<Priority, string> = {
 
 interface Props {
   status: Status
+  /** Carried over when the column tail hands off a half-typed task. */
+  initialTitle?: string
   members: Member[]
   labels: Label[]
   onClose: () => void
   onCreate: (draft: TaskDraft) => Promise<unknown>
 }
 
-export function Composer({ status, members, labels, onClose, onCreate }: Props) {
-  const [title, setTitle] = useState('')
+export function Composer({ status, initialTitle, members, labels, onClose, onCreate }: Props) {
+  const [title, setTitle] = useState(initialTitle ?? '')
   const [description, setDescription] = useState('')
   const [column, setColumn] = useState<Status>(status)
   const [priority, setPriority] = useState<Priority>('normal')

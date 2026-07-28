@@ -55,6 +55,39 @@ export const IconChevronDown = (p: Props) => (
   </Svg>
 )
 
+export const IconChevronLeft = (p: Props) => (
+  <Svg {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Svg>
+)
+
+export const IconChevronRight = (p: Props) => (
+  <Svg {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Svg>
+)
+
+export const IconMore = (p: Props) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
+  </Svg>
+)
+
+export const IconCircle = (p: Props) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+  </Svg>
+)
+
+export const IconPencil = (p: Props) => (
+  <Svg {...p}>
+    <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+    <path d="m14.5 6.5 3 3" />
+  </Svg>
+)
+
 export const IconArrowRight = (p: Props) => (
   <Svg {...p}>
     <path d="M5 12h14m-6-6 6 6-6 6" />

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { MiniBoard, MiniPalette, MiniPanel, MiniTeam } from './Mocks'
+import { AnnotatedCard, MiniBoard, MiniPalette, MiniPanel, MiniTeam } from './Mocks'
 import {
   IconArrowRight,
   IconBoard,
@@ -327,6 +327,7 @@ export function Principle() {
         <div className="lp-quote">
           <div className="lp-quote__art" aria-hidden="true">
             <span className="lp-quote__mark">”</span>
+            <AnnotatedCard />
           </div>
           <blockquote>
             <p className="lp-quote__text">

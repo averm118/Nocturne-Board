@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from './components/Board'
 import { BoardSkeleton } from './components/BoardSkeleton'
+import type { CardApi } from './components/CardActions'
 import { CommandPalette } from './components/CommandPalette'
 import { Composer } from './components/Composer'
 import { BootGate, ErrorGate, SetupGate } from './components/Gate'
@@ -12,7 +13,10 @@ import { TaskDetail } from './components/TaskDetail'
 import { Toasts } from './components/Toasts'
 import { Toolbar, NO_FILTERS, isFiltering, type Filters } from './components/Toolbar'
 import { useBoard } from './hooks/useBoard'
+import { useDisplay } from './hooks/useDisplay'
 import type { Theme } from './hooks/useTheme'
+import { NEXT_STATUS } from './lib/constants'
+import { dropPatch } from './lib/grouping'
 import { createSandboxData } from './lib/sandboxData'
 import { createSupabaseData } from './lib/supabaseData'
 import { hasSupabaseConfig } from './lib/supabaseClient'
@@ -21,7 +25,7 @@ import { daysUntil, hashIndex } from './lib/utils'
 
 type Dialog =
   | { kind: 'none' }
-  | { kind: 'composer'; status: Status }
+  | { kind: 'composer'; status: Status; title?: string }
   | { kind: 'manage'; tab: ManageTab }
   | { kind: 'palette' }
 
@@ -57,11 +61,15 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
 
   const board = useBoard(client)
   const { tasks, members, labels, memberById, labelById, actions, setInteracting } = board
+  const { display, patch: patchDisplay, toggleCollapsed, setSort } = useDisplay()
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [commentCounts, setCommentCounts] = useState<Map<string, number>>(new Map())
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [flashColumn, setFlashColumn] = useState<Status | null>(null)
 
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -73,6 +81,37 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
 
   const stats = useMemo(() => computeStats(tasks), [tasks])
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) ?? null : null
+
+  /* ── dense chrome ─────────────────────────────────────────────────────
+     The masthead folds down while you are working and unfolds when you stop.
+
+     It must never change *during* a drag: dnd-kit measures every droppable
+     rect at drag start, and moving the columns 135px up mid-flight sends the
+     card somewhere the pointer isn't. Blurring the search box is exactly that
+     hazard — clicking a card blurs the input, which would otherwise unfold the
+     header a frame before the drag activates. So the value is latched for the
+     duration of the drag. */
+  const denseNow = filtering || searchFocused || display.collapsed.length > 0
+  const denseLatch = useRef(denseNow)
+  if (!dragging) denseLatch.current = denseNow
+  const dense = denseLatch.current
+
+  const handleInteracting = useCallback(
+    (value: boolean) => {
+      setDragging(value)
+      setInteracting(value)
+    },
+    [setInteracting],
+  )
+
+  /** Jump from a distribution segment to the column it stands for. */
+  const jumpToColumn = useCallback((status: Status) => {
+    document
+      .querySelector(`.column[data-col='${status}']`)
+      ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    setFlashColumn(status)
+    window.setTimeout(() => setFlashColumn(null), 900)
+  }, [])
 
   // A stable, human-readable handle for this guest session.
   const sessionTag = useMemo(() => {
@@ -90,7 +129,10 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
   }, [])
 
   const closeDialog = useCallback(() => setDialog({ kind: 'none' }), [])
-  const openComposer = useCallback((status: Status = 'todo') => setDialog({ kind: 'composer', status }), [])
+  const openComposer = useCallback(
+    (status: Status = 'todo', title?: string) => setDialog({ kind: 'composer', status, title }),
+    [],
+  )
   const openManage = useCallback((tab: ManageTab) => setDialog({ kind: 'manage', tab }), [])
   const openPalette = useCallback(() => setDialog({ kind: 'palette' }), [])
 
@@ -151,8 +193,46 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
 
   const createTask = async (draft: TaskDraft) => actions.createTask(draft)
 
+  // The column tail only collects a title; everything else takes its default
+  // and can be filled in from the card afterwards.
+  const quickAdd = async (status: Status, title: string) => actions.createTask({ title, status })
+
+  /**
+   * A drop means whatever the current grouping says it means: reordering on
+   * the status board, but re-prioritising or reassigning when the columns are
+   * built from those instead. `diffToActivity` in useBoard turns each of these
+   * into a timeline entry without being told about grouping at all.
+   */
+  const handleMove = (id: string, groupId: string, index: number) => {
+    if (display.groupBy === 'status') {
+      actions.moveTask(id, groupId as Status, index)
+      return
+    }
+    const patch = dropPatch(display.groupBy, groupId)
+    if (patch) void actions.updateTask(id, patch)
+  }
+
+  /** What the hover cluster on a card can do without opening anything. */
+  const moveToEnd = (id: string, status: Status) => {
+    // `moveTask` wants the index in the destination *without* this card, which
+    // for an append is simply how many are already there.
+    const count = tasks.filter((t) => t.status === status && t.id !== id).length
+    actions.moveTask(id, status, count)
+  }
+
+  const cardApi: CardApi = {
+    advance: (task) => {
+      const next = NEXT_STATUS[task.status]
+      if (next) moveToEnd(task.id, next)
+    },
+    complete: (task) => moveToEnd(task.id, 'done'),
+    setPriority: (id, priority) => void actions.updateTask(id, { priority }),
+    setAssignees: (id, assignee_ids) => void actions.updateTask(id, { assignee_ids }),
+    rename: (id, title) => void actions.updateTask(id, { title }),
+  }
+
   return (
-    <div className="shell">
+    <div className="shell" data-dense={dense || undefined}>
       <ShaderBackground theme={theme} />
 
       <Rail
@@ -165,7 +245,15 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
       />
 
       <div className="stage">
-        <Masthead stats={stats} mode={board.mode} sessionTag={sessionTag} loading={loading} />
+        <Masthead
+          stats={stats}
+          mode={board.mode}
+          sessionTag={sessionTag}
+          loading={loading}
+          tasks={tasks}
+          onJump={jumpToColumn}
+          canJump={display.groupBy === 'status'}
+        />
 
         <Toolbar
           filters={filters}
@@ -174,6 +262,9 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
           labels={labels}
           overdueCount={stats.overdue}
           searchRef={searchRef}
+          onSearchFocus={setSearchFocused}
+          display={display}
+          onDisplayChange={patchDisplay}
           onNewTask={() => openComposer('todo')}
           onManageTeam={() => openManage('team')}
         />
@@ -190,9 +281,16 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
             commentCounts={commentCounts}
             onOpen={setOpenTaskId}
             onAdd={openComposer}
+            onQuickAdd={quickAdd}
             onClearFilters={() => setFilters(NO_FILTERS)}
-            onMove={actions.moveTask}
-            onInteracting={setInteracting}
+            onMove={handleMove}
+            onInteracting={handleInteracting}
+            flashColumn={flashColumn}
+            display={display}
+            onToggleCollapsed={toggleCollapsed}
+            onSetSort={setSort}
+            members={members}
+            cardApi={cardApi}
           />
         )}
       </div>
@@ -200,6 +298,7 @@ export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppPr
       {dialog.kind === 'composer' && (
         <Composer
           status={dialog.status}
+          initialTitle={dialog.title}
           members={members}
           labels={labels}
           onClose={closeDialog}

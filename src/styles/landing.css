@@ -1003,7 +1003,7 @@ body[data-view='landing'] {
 
 .lp-quote__art {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
   border-radius: var(--r-xl);
   overflow: hidden;
   border: 1px solid var(--line-2);
@@ -1029,13 +1029,146 @@ body[data-view='landing'] {
 
 .lp-quote__mark {
   position: absolute;
-  right: 18px;
-  bottom: 12px;
+  right: 16px;
+  bottom: 4px;
+  z-index: 0;
   font-family: var(--font-display);
-  font-size: 120px;
+  font-size: 92px;
   line-height: 1;
   color: var(--fg);
-  opacity: 0.24;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* ── annotated card ───────────────────────────────────────────────────
+
+   Fills the pull-quote's frame with the thing the quote is about: a card,
+   with the signals it gives off before you open it called out around it.   */
+
+.anno {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 7% 16%;
+}
+
+.anno__card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px 12px 16px;
+  border-radius: var(--r-md);
+  background-color: var(--elev-4);
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--col-todo) var(--tint-hi), transparent),
+    transparent 62%
+  );
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    var(--shadow-3);
+}
+
+.anno__spine {
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 3px;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--pri-high);
+  box-shadow: 0 0 12px -2px var(--pri-high);
+}
+
+.anno__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.anno__title {
+  font-size: var(--step-1);
+  font-weight: 650;
+  line-height: 1.34;
+  letter-spacing: var(--track-tight);
+  color: var(--fg);
+}
+
+.anno__desc {
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+
+.anno__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.anno__faces {
+  margin-left: auto;
+  display: flex;
+}
+
+.anno__faces > * + * {
+  margin-left: -6px;
+}
+
+/* Callouts, each with a hairline reaching toward what it names. */
+.anno__note {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.anno__note::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--fg-4), transparent);
+}
+
+.anno__note--theme,
+.anno__note--urgency {
+  right: calc(84% + 10px);
+  text-align: right;
+}
+
+.anno__note--theme::after,
+.anno__note--urgency::after {
+  left: calc(100% + 7px);
+}
+
+.anno__note--theme {
+  top: 26%;
+}
+
+.anno__note--urgency {
+  bottom: 30%;
+}
+
+.anno__note--who {
+  left: calc(84% + 10px);
+  bottom: 32%;
+}
+
+.anno__note--who::after {
+  right: calc(100% + 7px);
+  background: linear-gradient(270deg, var(--fg-4), transparent);
 }
 
 .lp-quote__text {
@@ -1258,6 +1391,10 @@ body[data-view='landing'] {
     aspect-ratio: 16 / 10;
   }
 
+  .anno {
+    padding: 8% 22%;
+  }
+
   .lp-rail {
     grid-auto-columns: minmax(268px, 82vw);
   }
@@ -1266,6 +1403,15 @@ body[data-view='landing'] {
 @media (max-width: 560px) {
   .lp-hero__cta .btn--lg {
     width: 100%;
+  }
+
+  /* Not enough width left for callouts either side — show the card alone. */
+  .anno {
+    padding: 8% 9%;
+  }
+
+  .anno__note {
+    display: none;
   }
 
   .lp-float {
