@@ -30,7 +30,7 @@ const App = (await import('../App')).default
 describe('loading states', () => {
   it('frames the shell around a column-shaped skeleton while the board fetches', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    render(<App theme="dark" onToggleTheme={() => {}} onExit={() => {}} />)
     await user.click(await screen.findByRole('button', { name: /explore the board first/i }))
 
     // Guest session resolved, board still in flight: the chrome is already up.

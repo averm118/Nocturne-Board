@@ -7,16 +7,22 @@ interface Props {
   onToggleTheme: () => void
   onSearch: () => void
   onManage: (tab: 'team' | 'labels') => void
+  onExit: () => void
 }
 
-export function Rail({ theme, sessionTag, onToggleTheme, onSearch, onManage }: Props) {
+export function Rail({ theme, sessionTag, onToggleTheme, onSearch, onManage, onExit }: Props) {
   return (
     <nav className="rail" aria-label="Primary">
-      <div className="rail__mark" aria-label="Nocturne" title="Nocturne">
+      <button
+        className="rail__mark"
+        onClick={onExit}
+        aria-label="Nocturne — back to the home page"
+        title="Back to the home page"
+      >
         <i />
         <i />
         <i />
-      </div>
+      </button>
 
       <div className="rail__nav">
         <button className="rail__btn" onClick={onSearch} title="Search — ⌘K" aria-label="Search">

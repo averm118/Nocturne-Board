@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# The app serves two paths (/ and /board) from one bundle, so every request has
+# to fall through to index.html rather than 404 on a directory that isn't there.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

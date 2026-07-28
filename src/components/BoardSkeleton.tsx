@@ -10,7 +10,7 @@ export function BoardSkeleton() {
         <section
           className="column"
           key={def.id}
-          style={{ '--accent': `var(${def.accent})`, '--i': i } as React.CSSProperties}
+          style={{ '--col': `var(${def.accent})`, '--i': i } as React.CSSProperties}
         >
           <header className="column__head">
             <div className="column__top">

@@ -9,40 +9,43 @@
   overflow: hidden;
 }
 
-/* Two slow, oversized colour fields well below the content. They give the
-   near-black canvas depth that a flat fill can never have. */
-.shell__aurora {
-  position: fixed;
-  inset: -30% -10%;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(46% 38% at 14% 6%, var(--aurora-a), transparent 70%),
-    radial-gradient(40% 42% at 88% 16%, var(--aurora-b), transparent 72%),
-    radial-gradient(52% 44% at 62% 104%, var(--aurora-c), transparent 76%);
-  filter: blur(18px);
-  animation: drift 34s var(--ease-in-out) infinite alternate;
-}
+/* ═══ backdrop ════════════════════════════════════════════════════════
+   The animated two-colour dither field, plus the veil that keeps it
+   readable. Everything else in the app is glass floating on top of this. */
 
-@keyframes drift {
-  from {
-    transform: translate3d(-1.5%, -1%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(2%, 1.5%, 0) scale(1.06);
-  }
-}
-
-/* Film grain. Without it the large flat panels read as flat vector; with it
-   they read as a printed surface. */
-.shell__grain {
+.backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   pointer-events: none;
-  background-image: var(--grain);
-  opacity: var(--grain-opacity);
-  mix-blend-mode: overlay;
+  background: var(--bg);
+}
+
+.backdrop__shader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* No WebGL — same two colours, held still. */
+.backdrop__fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 55% at 18% 8%, var(--accent-glow), transparent 68%),
+    radial-gradient(60% 60% at 86% 92%, var(--accent-wash), transparent 70%),
+    var(--bg);
+}
+
+/* Denser at the edges, thinner through the middle: the pattern stays visible
+   behind the board while headings and the rail keep their contrast. */
+.backdrop__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--veil-edge) 0%, var(--veil) 26%, var(--veil) 72%, var(--veil-edge) 100%),
+    radial-gradient(120% 90% at 50% 45%, transparent 30%, var(--veil-edge) 100%);
 }
 
 .stage {
@@ -66,9 +69,11 @@
   align-items: center;
   gap: 22px;
   padding: 18px 0 16px;
-  background: color-mix(in srgb, var(--elev-1) 82%, transparent);
-  backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--elev-1);
+  backdrop-filter: blur(var(--glass-blur-heavy)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur-heavy)) saturate(var(--glass-sat));
   border-right: 1px solid var(--line);
+  box-shadow: inset -1px 0 0 var(--rim-soft);
 }
 
 .rail__mark {
@@ -77,6 +82,12 @@
   gap: 3px;
   height: 26px;
   padding: 0 2px;
+  border-radius: var(--r-xs);
+  transition: opacity var(--t-1) var(--ease);
+}
+
+.rail__mark:hover {
+  opacity: 0.72;
 }
 
 .rail__mark i {
@@ -89,7 +100,7 @@
 
 .rail__mark i:nth-child(1) {
   height: 22px;
-  --bar-color: var(--ember);
+  --bar-color: var(--accent);
   animation-delay: 60ms;
 }
 .rail__mark i:nth-child(2) {
@@ -142,8 +153,8 @@
 }
 
 .rail__btn[aria-current='true'] {
-  color: var(--ember);
-  background: var(--ember-wash);
+  color: var(--accent);
+  background: var(--accent-wash);
 }
 
 /* Ember tick that slides in on the active rail item. */
@@ -154,8 +165,8 @@
   width: 3px;
   height: 18px;
   border-radius: var(--r-pill);
-  background: var(--ember);
-  box-shadow: 0 0 12px var(--ember-glow);
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
   animation: rise var(--t-2) var(--ease);
 }
 
@@ -171,7 +182,7 @@
   width: 34px;
   height: 34px;
   border-radius: var(--r-pill);
-  background: linear-gradient(150deg, var(--ember), #8b4a2f);
+  background: linear-gradient(150deg, var(--accent), #8b4a2f);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -184,7 +195,12 @@
 
 /* ═══ masthead ════════════════════════════════════════════════════════ */
 
+/* `.masthead`, `.toolbar` and `.board` are siblings that all create stacking
+   contexts (backdrop-filter does that). Without explicit order the later
+   sibling — the board — paints over the bars. */
 .masthead {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -247,7 +263,7 @@
 
 .masthead__title em {
   font-style: italic;
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .masthead__sub {
@@ -267,15 +283,31 @@
 /* ── pulse panel ──────────────────────────────────────────────────────── */
 
 .pulse {
+  position: relative;
   flex: 0 0 auto;
   min-width: 300px;
   padding: 14px 18px 13px;
   border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--elev-2) 70%, transparent);
+  background: var(--elev-2);
   border: 1px solid var(--line);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 0 var(--underside),
+    var(--shadow-2);
+  overflow: hidden;
   animation: rise var(--t-4) var(--ease) 90ms backwards;
+}
+
+/* Specular sweep across the top of the pane. */
+.pulse::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  background: linear-gradient(180deg, var(--rim-soft), transparent);
+  pointer-events: none;
 }
 
 .pulse__row {
@@ -353,20 +385,24 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--ember), var(--col-done));
+  background: linear-gradient(90deg, var(--accent), var(--col-done));
   transition: width var(--t-4) var(--ease);
 }
 
 /* ═══ toolbar ═════════════════════════════════════════════════════════ */
 
 .toolbar {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 30px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--elev-1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: inset 0 1px 0 var(--rim-soft);
   animation: rise var(--t-4) var(--ease) 140ms backwards;
 }
 
@@ -406,8 +442,8 @@
 }
 
 .searchbox input:focus {
-  border-color: var(--ember-line);
-  box-shadow: 0 0 0 3px var(--ember-wash);
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 .searchbox kbd {
@@ -461,8 +497,8 @@
 .chip[aria-pressed='true'],
 .chip[data-active='true'] {
   color: var(--fg);
-  background: var(--ember-wash);
-  border-color: var(--ember-line);
+  background: var(--accent-wash);
+  border-color: var(--accent-line);
 }
 
 .chip__swatch {
@@ -479,8 +515,8 @@
 }
 
 .chip--reset {
-  color: var(--ember);
-  border-color: var(--ember-line);
+  color: var(--accent);
+  border-color: var(--accent-line);
   background: transparent;
 }
 

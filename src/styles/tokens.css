@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    NOCTURNE — design tokens
 
-   One ember accent carries every call to action. Four column hues carry
-   status. Everything else is a neutral derived from a single warm ink ramp,
-   so the interface never competes with the work sitting on it.
+   The interface is a stack of glass panes floating over an animated two-colour
+   dither field. Dark is hot pink ink on true black; light is electric blue ink
+   on near-white. Surfaces are never solid fills — they are translucency plus
+   blur plus a specular rim, so the field behind them stays alive.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
@@ -24,12 +25,12 @@
   --track-tight: -0.011em;
   --track-display: -0.018em;
 
-  /* ── geometry ───────────────────────────────────────────────────────── */
-  --r-xs: 6px;
-  --r-sm: 9px;
-  --r-md: 13px;
-  --r-lg: 18px;
-  --r-xl: 26px;
+  /* ── geometry — glass wants generous radii ──────────────────────────── */
+  --r-xs: 7px;
+  --r-sm: 10px;
+  --r-md: 15px;
+  --r-lg: 21px;
+  --r-xl: 28px;
   --r-pill: 999px;
 
   --rail-w: 68px;
@@ -45,108 +46,156 @@
   --t-3: 340ms;
   --t-4: 620ms;
 
-  /* ── fixed hues (identical in both themes so status never shifts) ───── */
-  --pri-low: #7c8593;
-  --pri-normal: #4fb3d9;
-  --pri-high: #f4593f;
-
-  /* ── film grain, shared ─────────────────────────────────────────────── */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* ── glass ──────────────────────────────────────────────────────────── */
+  --glass-blur: 22px;
+  --glass-blur-heavy: 34px;
+  --glass-sat: 1.7;
 }
 
-/* ── DARK: ink & ember (default) ──────────────────────────────────────── */
+/* ══ DARK — pink ink on black ═════════════════════════════════════════ */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #08090b;
-  --bg-deep: #050507;
-  --elev-1: #0e1014; /* rails, bars      */
-  --elev-2: #14171c; /* columns          */
-  --elev-3: #1a1e25; /* cards            */
-  --elev-4: #222731; /* card hover, pops */
+  --bg: #000000;
+  --bg-deep: rgba(0, 0, 0, 0.55);
 
-  --line: rgba(255, 255, 255, 0.062);
-  --line-2: rgba(255, 255, 255, 0.11);
-  --line-3: rgba(255, 255, 255, 0.2);
+  /* Veil over the dither field: enough to read against, thin enough to see through. */
+  --veil: rgba(0, 0, 0, 0.66);
+  --veil-edge: rgba(0, 0, 0, 0.86);
 
-  --fg: #f0ece5;
-  --fg-2: #a4a8b1;
-  --fg-3: #747881;
-  --fg-4: #4b4f58;
+  /* Panes, lightest-touch first. */
+  --elev-1: rgba(255, 255, 255, 0.045); /* rails, bars      */
+  --elev-2: rgba(255, 255, 255, 0.055); /* columns          */
+  --elev-3: rgba(255, 255, 255, 0.085); /* cards            */
+  --elev-4: rgba(255, 255, 255, 0.135); /* hover, pops      */
+  --elev-solid: rgba(12, 8, 12, 0.86);  /* dialogs — must be readable */
 
-  --ember: #ff6a3d;
-  --ember-hi: #ff8a63;
-  --ember-ink: #1a0d07;
-  --ember-wash: rgba(255, 106, 61, 0.13);
-  --ember-line: rgba(255, 106, 61, 0.36);
-  --ember-glow: rgba(255, 106, 61, 0.3);
+  --line: rgba(255, 255, 255, 0.11);
+  --line-2: rgba(255, 255, 255, 0.19);
+  --line-3: rgba(255, 255, 255, 0.32);
 
-  --col-todo: #99a2b1;
-  --col-progress: #efb661;
-  --col-review: #8b92f6;
-  --col-done: #3ecf8e;
+  /* Specular top edge — the single detail that reads as "glass" rather than
+     "translucent rectangle". */
+  --rim: rgba(255, 255, 255, 0.3);
+  --rim-soft: rgba(255, 255, 255, 0.14);
+  --underside: rgba(0, 0, 0, 0.24);
+
+  --fg: #ffffff;
+  --fg-2: rgba(255, 255, 255, 0.73);
+  --fg-3: rgba(255, 255, 255, 0.53);
+  --fg-4: rgba(255, 255, 255, 0.35);
+
+  --accent: #ff66cc;
+  --accent-hi: #ff94dd;
+  --accent-ink: #1a0012;
+  --accent-wash: rgba(255, 102, 204, 0.17);
+  --accent-line: rgba(255, 102, 204, 0.48);
+  --accent-glow: rgba(255, 102, 204, 0.42);
+
+  --col-todo: #aeb8e4;
+  --col-progress: #ffc46b;
+  --col-review: #a98bff;
+  --col-done: #4fe7c4;
+
+  /* Card tint. The dark hues are pastel and sit on near-black, so they need a
+     heavier wash to register at all. */
+  --tint-hi: 20%;
+  --tint-lo: 5%;
+
+  --pri-low: #8c87a8;
+  --pri-normal: #6fa8ff;
+  --pri-high: #ff4040;
 
   --danger: #ff5a5a;
-  --danger-wash: rgba(255, 90, 90, 0.12);
+  --danger-wash: rgba(255, 90, 90, 0.15);
 
-  --sheen: rgba(255, 255, 255, 0.055);
-  --scrim: rgba(4, 4, 6, 0.72);
-  --grain-opacity: 0.032;
-  --aurora-a: rgba(255, 106, 61, 0.16);
-  --aurora-b: rgba(139, 146, 246, 0.13);
-  --aurora-c: rgba(62, 207, 142, 0.07);
+  --sheen: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.62);
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.4), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
-  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.45), 0 22px 48px -14px rgba(0, 0, 0, 0.75);
-  --shadow-lift: 0 10px 22px rgba(0, 0, 0, 0.5), 0 34px 70px -18px rgba(0, 0, 0, 0.85);
+  /* Landing page: the board covers most of its viewport in opaque glass, so
+     the field never competes there. An open marketing page has to calm it
+     locally instead — a pool behind the hero copy, a wash under the sections. */
+  --hero-scrim: rgba(0, 0, 0, 0.62);
+  --section-scrim: rgba(0, 0, 0, 0.46);
+  --accent-on-dark: #ff66cc;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 26px -10px rgba(0, 0, 0, 0.6);
+  --shadow-3: 0 6px 14px rgba(0, 0, 0, 0.4), 0 26px 56px -16px rgba(0, 0, 0, 0.7);
+  --shadow-lift: 0 12px 26px rgba(0, 0, 0, 0.45), 0 40px 80px -20px rgba(0, 0, 0, 0.8),
+    0 0 44px -12px var(--accent-glow);
 }
 
-/* ── LIGHT: parchment & ember ─────────────────────────────────────────── */
+/* ══ LIGHT — blue ink on white ════════════════════════════════════════ */
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f3efe8;
-  --bg-deep: #eae5dc;
-  --elev-1: #fbf9f5;
-  --elev-2: #f7f4ee;
-  --elev-3: #ffffff;
-  --elev-4: #fffdfa;
+  --bg: #f2f2f2;
+  --bg-deep: rgba(255, 255, 255, 0.62);
 
-  --line: rgba(28, 24, 18, 0.09);
-  --line-2: rgba(28, 24, 18, 0.15);
-  --line-3: rgba(28, 24, 18, 0.26);
+  /* Blue-on-white is inherently lower contrast than pink-on-black, so the
+     light veil has to be thinner to let the same pattern read. */
+  --veil: rgba(255, 255, 255, 0.5);
+  --veil-edge: rgba(255, 255, 255, 0.72);
 
-  --fg: #191713;
-  --fg-2: #575349;
-  --fg-3: #837d72;
-  --fg-4: #a9a396;
+  --elev-1: rgba(255, 255, 255, 0.52);
+  --elev-2: rgba(255, 255, 255, 0.46);
+  --elev-3: rgba(255, 255, 255, 0.66);
+  --elev-4: rgba(255, 255, 255, 0.88);
+  --elev-solid: rgba(255, 255, 255, 0.9);
 
-  --ember: #d94a19;
-  --ember-hi: #ef5f2c;
-  --ember-ink: #fff6f1;
-  --ember-wash: rgba(217, 74, 25, 0.09);
-  --ember-line: rgba(217, 74, 25, 0.3);
-  --ember-glow: rgba(217, 74, 25, 0.24);
+  --line: rgba(16, 30, 60, 0.11);
+  --line-2: rgba(16, 30, 60, 0.18);
+  --line-3: rgba(16, 30, 60, 0.3);
 
-  --col-todo: #6c7484;
-  --col-progress: #b07a12;
-  --col-review: #5a61d4;
-  --col-done: #10855a;
+  --rim: rgba(255, 255, 255, 0.9);
+  --rim-soft: rgba(255, 255, 255, 0.6);
+  --underside: rgba(16, 30, 60, 0.06);
 
-  --danger: #cf3535;
-  --danger-wash: rgba(207, 53, 53, 0.1);
+  --fg: #0a1120;
+  --fg-2: rgba(10, 17, 32, 0.72);
+  --fg-3: rgba(10, 17, 32, 0.55);
+  --fg-4: rgba(10, 17, 32, 0.38);
+
+  --accent: #1a5fe6;
+  --accent-hi: #3d7dff;
+  --accent-ink: #ffffff;
+  --accent-wash: rgba(26, 95, 230, 0.11);
+  --accent-line: rgba(26, 95, 230, 0.38);
+  --accent-glow: rgba(26, 95, 230, 0.32);
+
+  /* To Do leans blue rather than pure slate — a neutral grey is the one hue
+     that reads as "no tint applied" instead of as a deliberate choice. */
+  --col-todo: #5b6ea8;
+  --col-progress: #b06f04;
+  --col-review: #6540dc;
+  --col-done: #04836a;
+
+  /* The light hues are dark and saturated against a white card, so the same
+     percentages would read as solid colour rather than a tint. */
+  --tint-hi: 13%;
+  --tint-lo: 3%;
+
+  --pri-low: #7a849b;
+  --pri-normal: #2179ce;
+  --pri-high: #d92222;
+
+  --danger: #cc2626;
+  --danger-wash: rgba(204, 38, 38, 0.1);
 
   --sheen: rgba(255, 255, 255, 0.7);
-  --scrim: rgba(38, 33, 26, 0.34);
-  --grain-opacity: 0.038;
-  --aurora-a: rgba(217, 74, 25, 0.11);
-  --aurora-b: rgba(90, 97, 212, 0.09);
-  --aurora-c: rgba(16, 133, 90, 0.07);
+  --scrim: rgba(20, 30, 55, 0.3);
 
-  --shadow-1: 0 1px 2px rgba(60, 50, 36, 0.08);
-  --shadow-2: 0 1px 2px rgba(60, 50, 36, 0.07), 0 6px 16px -6px rgba(60, 50, 36, 0.16);
-  --shadow-3: 0 2px 6px rgba(60, 50, 36, 0.1), 0 18px 40px -12px rgba(60, 50, 36, 0.24);
-  --shadow-lift: 0 8px 18px rgba(60, 50, 36, 0.14), 0 30px 60px -16px rgba(60, 50, 36, 0.3);
+  --hero-scrim: rgba(255, 255, 255, 0.72);
+  --section-scrim: rgba(255, 255, 255, 0.54);
+  /* The light accent is tuned for white; on the inverted band it needs to
+     step up a stop to stay legible. */
+  --accent-on-dark: #5b8fff;
+
+  --shadow-1: 0 1px 2px rgba(16, 30, 60, 0.07);
+  --shadow-2: 0 1px 3px rgba(16, 30, 60, 0.07), 0 8px 20px -8px rgba(16, 30, 60, 0.15);
+  --shadow-3: 0 3px 8px rgba(16, 30, 60, 0.1), 0 22px 48px -14px rgba(16, 30, 60, 0.22);
+  --shadow-lift: 0 10px 22px rgba(16, 30, 60, 0.14), 0 34px 68px -18px rgba(16, 30, 60, 0.28),
+    0 0 40px -12px var(--accent-glow);
 }

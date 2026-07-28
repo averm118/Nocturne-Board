@@ -11,7 +11,7 @@ import App from '../App'
 
 async function openBoard() {
   const user = userEvent.setup()
-  render(<App />)
+  render(<App theme="dark" onToggleTheme={() => {}} onExit={() => {}} />)
 
   // No env vars in the test environment, so the setup gate greets us first.
   await user.click(await screen.findByRole('button', { name: /explore the board first/i }))
@@ -69,6 +69,31 @@ describe('Nocturne board', () => {
 
     await user.click(screen.getByRole('button', { name: /reset/i }))
     expect(await screen.findByText('Anonymous guest sessions')).toBeInTheDocument()
+  })
+
+  it('renders filter menus outside the toolbar so nothing can clip or cover them', async () => {
+    const user = await openBoard()
+
+    await user.click(screen.getByRole('button', { name: /^label$/i }))
+
+    const menu = await screen.findByRole('listbox', { name: /filter by label/i })
+    expect(within(menu).getByRole('option', { name: /bug/i })).toBeInTheDocument()
+
+    // The toolbar and the columns both create stacking contexts, and the
+    // toolbar scrolls horizontally on narrow screens. A menu nested inside it
+    // gets painted under the board or clipped away, so it must be portalled to
+    // <body> instead.
+    const toolbar = screen.getByLabelText(/filter tasks by title/i).closest('.toolbar')
+    expect(toolbar).not.toBeNull()
+    expect(toolbar!.contains(menu)).toBe(false)
+    expect(menu.parentElement).toBe(document.body)
+
+    // Selecting from it still drives the board.
+    await user.click(within(menu).getByRole('option', { name: /bug/i }))
+    expect(await screen.findByText('Fix overdue badge on the Done column')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText('Draft the Q3 roadmap one-pager')).not.toBeInTheDocument(),
+    )
   })
 
   it('opens the task detail panel with its activity timeline', async () => {

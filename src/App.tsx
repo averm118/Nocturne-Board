@@ -7,11 +7,12 @@ import { BootGate, ErrorGate, SetupGate } from './components/Gate'
 import { ManagePanel, type ManageTab } from './components/ManagePanel'
 import { Masthead, computeStats } from './components/Masthead'
 import { Rail } from './components/Rail'
+import { ShaderBackground } from './components/ShaderBackground'
 import { TaskDetail } from './components/TaskDetail'
 import { Toasts } from './components/Toasts'
 import { Toolbar, NO_FILTERS, isFiltering, type Filters } from './components/Toolbar'
 import { useBoard } from './hooks/useBoard'
-import { useTheme } from './hooks/useTheme'
+import type { Theme } from './hooks/useTheme'
 import { createSandboxData } from './lib/sandboxData'
 import { createSupabaseData } from './lib/supabaseData'
 import { hasSupabaseConfig } from './lib/supabaseClient'
@@ -40,9 +41,14 @@ function matches(task: Task, f: Filters): boolean {
   return true
 }
 
-export default function App() {
-  const { theme, toggle: toggleTheme } = useTheme()
+interface AppProps {
+  theme: Theme
+  onToggleTheme: () => void
+  /** Back to the landing page. */
+  onExit: () => void
+}
 
+export default function App({ theme, onToggleTheme: toggleTheme, onExit }: AppProps) {
   // `null` = we have not chosen a backend yet (the setup gate is showing).
   const [client, setClient] = useState<DataClient | null>(() =>
     hasSupabaseConfig ? createSupabaseData() : null,
@@ -147,8 +153,7 @@ export default function App() {
 
   return (
     <div className="shell">
-      <div className="shell__aurora" aria-hidden="true" />
-      <div className="shell__grain" aria-hidden="true" />
+      <ShaderBackground theme={theme} />
 
       <Rail
         theme={theme}
@@ -156,6 +161,7 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onSearch={openPalette}
         onManage={openManage}
+        onExit={onExit}
       />
 
       <div className="stage">

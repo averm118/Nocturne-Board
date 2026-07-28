@@ -228,7 +228,11 @@ export function Board({
 
       <DragOverlay dropAnimation={dropAnimation} zIndex={50}>
         {activeTask && (
-          <article className="card card--overlay" data-priority={activeTask.priority}>
+          <article
+            className="card card--overlay"
+            data-priority={activeTask.priority}
+            data-status={activeTask.status}
+          >
             <TaskFace
               task={activeTask}
               overlay

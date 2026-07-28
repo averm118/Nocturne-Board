@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { AvatarStack } from './Avatar'
+import { Popover } from './Popover'
 import { IconChevronDown, IconCheck, IconPlus, IconSearch, IconX } from './Icons'
 import { PRIORITIES, PRIORITY_LABEL } from '../lib/constants'
 import type { Label, Member, Priority } from '../lib/types'
@@ -194,25 +195,13 @@ function Dropdown({
   emptyHint?: string
 }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = useCallback(() => setOpen(false), [])
 
   return (
-    <div className="pop" ref={ref}>
+    <>
       <button
+        ref={trigger}
         className="chip"
         data-active={count > 0}
         aria-expanded={open}
@@ -224,32 +213,27 @@ function Dropdown({
         <IconChevronDown size={13} style={{ opacity: 0.6 }} />
       </button>
 
-      {open && (
-        <div className="pop__menu" role="listbox">
-          {options.length === 0 ? (
-            <p className="pop__opt" style={{ color: 'var(--fg-4)' }}>
-              {emptyHint ?? 'Nothing here yet.'}
-            </p>
-          ) : (
-            options.map((o) => (
-              <button
-                key={o.id}
-                className="pop__opt"
-                role="option"
-                aria-selected={o.active}
-                onClick={() => onToggle(o.id)}
-              >
-                <span
-                  className="picker__dot"
-                  style={{ '--tint': o.tint } as React.CSSProperties}
-                />
-                {o.name}
-                {o.active && <IconCheck size={14} />}
-              </button>
-            ))
-          )}
-        </div>
-      )}
-    </div>
+      <Popover anchor={trigger} open={open} onClose={close} label={`Filter by ${label}`}>
+        {options.length === 0 ? (
+          <p className="pop__opt" style={{ color: 'var(--fg-4)' }}>
+            {emptyHint ?? 'Nothing here yet.'}
+          </p>
+        ) : (
+          options.map((o) => (
+            <button
+              key={o.id}
+              className="pop__opt"
+              role="option"
+              aria-selected={o.active}
+              onClick={() => onToggle(o.id)}
+            >
+              <span className="picker__dot" style={{ '--tint': o.tint } as React.CSSProperties} />
+              {o.name}
+              {o.active && <IconCheck size={14} />}
+            </button>
+          ))
+        )}
+      </Popover>
+    </>
   )
 }

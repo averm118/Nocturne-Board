@@ -28,6 +28,14 @@ if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {}
 }
 
+// jsdom implements no scrolling, and route changes reset scroll position.
+window.scrollTo = (() => {}) as typeof window.scrollTo
+
+// jsdom has no canvas backend and throws a noisy "not implemented" error on
+// getContext. Returning null is the truthful answer here — there is no WebGL —
+// and it sends ShaderBackground down its static fallback branch.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

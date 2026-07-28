@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Overlay } from './Modal'
 import { Avatar } from './Avatar'
+import { Popover } from './Popover'
 import {
   IconArrowRight,
   IconCalendar,
@@ -156,7 +157,7 @@ export function TaskDetail({
 
   return (
     <Overlay className="panel" onClose={onClose} labelledBy="panel-title">
-      <header className="panel__head" style={{ '--accent': ACCENT[task.status] } as React.CSSProperties}>
+      <header className="panel__head" style={{ '--col': ACCENT[task.status] } as React.CSSProperties}>
         <div className="panel__crumbs">
           <span className="panel__status">
             <i aria-hidden="true" />
@@ -496,21 +497,14 @@ function Picker({
   emptyHint: string
 }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = useCallback(() => setOpen(false), [])
 
   return (
-    <div className="pop" ref={ref} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
       {children}
       <button
+        ref={trigger}
         className="add-btn"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -520,31 +514,29 @@ function Picker({
         {empty ? label : ''}
       </button>
 
-      {open && (
-        <div className="pop__menu" role="listbox">
-          {options.length === 0 ? (
-            <p className="pop__opt" style={{ color: 'var(--fg-4)' }}>
-              {emptyHint}
-            </p>
-          ) : (
-            options.map((o) => (
-              <button
-                key={o.id}
-                className="pop__opt"
-                role="option"
-                aria-selected={o.active}
-                aria-pressed={o.active}
-                style={{ '--tint': o.tint } as React.CSSProperties}
-                onClick={() => onToggle(o.id)}
-              >
-                {o.lead}
-                {o.name}
-                {o.active && <IconCheck size={14} />}
-              </button>
-            ))
-          )}
-        </div>
-      )}
+      <Popover anchor={trigger} open={open} onClose={close} label={label}>
+        {options.length === 0 ? (
+          <p className="pop__opt" style={{ color: 'var(--fg-4)' }}>
+            {emptyHint}
+          </p>
+        ) : (
+          options.map((o) => (
+            <button
+              key={o.id}
+              className="pop__opt"
+              role="option"
+              aria-selected={o.active}
+              aria-pressed={o.active}
+              style={{ '--tint': o.tint } as React.CSSProperties}
+              onClick={() => onToggle(o.id)}
+            >
+              {o.lead}
+              {o.name}
+              {o.active && <IconCheck size={14} />}
+            </button>
+          ))
+        )}
+      </Popover>
     </div>
   )
 }
@@ -615,7 +607,7 @@ function describe(
     case 'moved':
       return {
         icon: <IconArrowRight size={11} />,
-        tint: 'var(--ember)',
+        tint: 'var(--accent)',
         text: (
           <>
             Moved from <b>{statusName(a.from_value)}</b> to <b>{statusName(a.to_value)}</b>
@@ -697,7 +689,7 @@ function describe(
         ),
       }
     case 'commented':
-      return { icon: <IconMessage size={11} />, tint: 'var(--ember)', text: <>Comment added</> }
+      return { icon: <IconMessage size={11} />, tint: 'var(--accent)', text: <>Comment added</> }
     default:
       return { icon: <IconCheckCircle size={11} />, tint: 'var(--fg-3)', text: <>Updated</> }
   }

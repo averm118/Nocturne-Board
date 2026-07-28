@@ -29,7 +29,14 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow: hidden; /* the board scrolls, never the page */
+  /* The board manages its own scroll regions; the landing page is a document
+     and scrolls normally. Root sets `data-view` before paint. */
+  overflow: hidden;
+}
+
+body[data-view='landing'] {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 #root {
@@ -63,13 +70,13 @@ button:disabled {
 }
 
 a {
-  color: var(--ember);
+  color: var(--accent);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
 
 ::selection {
-  background: var(--ember-glow);
+  background: var(--accent-glow);
   color: var(--fg);
 }
 
@@ -80,7 +87,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: var(--r-xs);
 }
@@ -111,6 +118,68 @@ a {
 *::-webkit-scrollbar-thumb:hover {
   background: var(--line-3);
   background-clip: content-box;
+}
+
+/* ═══ liquid glass ════════════════════════════════════════════════════
+
+   Every pane in the app is built from this recipe, varying only in tint:
+
+     · a translucent fill so the dither field shows through
+     · a backdrop blur + saturation boost, which is what makes it read as a
+       thick pane of glass rather than a tinted rectangle
+     · a bright specular rim along the top inner edge, and a soft shadow
+       along the bottom inner edge — the lit-from-above cue that sells it
+     · an outer drop shadow so the pane lifts off the field
+
+   Applied via `composes`-style class stacking rather than a mixin, since the
+   whole stylesheet is hand-written CSS. */
+
+.glass {
+  position: relative;
+  background: var(--tint, var(--elev-2));
+  backdrop-filter: blur(var(--blur, var(--glass-blur))) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--blur, var(--glass-blur))) saturate(var(--glass-sat));
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 0 var(--underside),
+    var(--shadow-2);
+}
+
+/* A hairline of light that falls off toward the pane's edges — a real sheet of
+   glass catches the light brightest where it faces you. */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--rim) 22%,
+    var(--rim) 78%,
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.glass--heavy {
+  --blur: var(--glass-blur-heavy);
+  --tint: var(--elev-solid);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 0 var(--underside),
+    var(--shadow-3);
+}
+
+/* Browsers without backdrop-filter (or with it disabled) get an opaque tint
+   instead, so text never lands on raw pattern. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--elev-solid);
+  }
 }
 
 /* ═══ shared primitives ═══════════════════════════════════════════════ */
@@ -190,20 +259,20 @@ a {
 }
 
 .btn--primary {
-  color: var(--ember-ink);
-  background: linear-gradient(175deg, var(--ember-hi), var(--ember));
+  color: var(--accent-ink);
+  background: linear-gradient(175deg, var(--accent-hi), var(--accent));
   border-color: transparent;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 2px 10px -2px var(--ember-glow);
+    0 2px 10px -2px var(--accent-glow);
 }
 
 .btn--primary:hover:not(:disabled) {
-  color: var(--ember-ink);
+  color: var(--accent-ink);
   filter: brightness(1.07);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 4px 18px -3px var(--ember-glow);
+    0 4px 18px -3px var(--accent-glow);
 }
 
 .btn--danger:hover:not(:disabled) {
@@ -272,8 +341,8 @@ a {
 .input:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--ember-line);
-  box-shadow: 0 0 0 3px var(--ember-wash);
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 .textarea {

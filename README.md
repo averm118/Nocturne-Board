@@ -4,10 +4,16 @@ A Kanban board for small teams, built on **React + TypeScript + Vite** with **Su
 persistence and anonymous guest auth. Drag work across **To Do → In Progress → In Review → Done**,
 assign teammates, label it, comment on it, and watch the timeline write itself.
 
+Liquid-glass panes over an animated dither field: **pink on black** in the dark, **blue on white**
+in the light.
+
+![The landing page in dark mode](docs/screenshots/landing-hero-dark.png)
 ![The board in dark mode](docs/screenshots/board-dark.png)
 
 - **Live demo:** _add your deployed URL here_
 - **Repository:** _add your GitHub URL here_
+
+Two screens: a landing page at `/` and the board itself at `/board`.
 
 ---
 
@@ -64,7 +70,7 @@ assign teammates, label it, comment on it, and watch the timeline write itself.
 <td width="50%"><img src="docs/screenshots/task-detail.png" alt="Task detail panel"><br><em>The detail panel: status, priority, dates, people, labels, notes, comments and the timeline.</em></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/board-light.png" alt="Light theme"><br><em>Light theme — parchment rather than plain white.</em></td>
+<td><img src="docs/screenshots/board-light.png" alt="Light theme"><br><em>Light theme — the same dither field in blue on white.</em></td>
 <td><img src="docs/screenshots/command-palette.png" alt="Command palette"><br><em>⌘K opens the command palette.</em></td>
 </tr>
 </table>
@@ -88,7 +94,7 @@ credentials are present, the app talks to Postgres instead and the sandbox is un
 | `npm run dev` | Dev server with HMR |
 | `npm run build` | Typecheck, then production bundle to `dist/` |
 | `npm run preview` | Serve the built bundle |
-| `npm run test` | Vitest suite (18 tests) |
+| `npm run test` | Vitest suite (24 tests) |
 | `npm run typecheck` | `tsc -b`, no emit |
 
 ---
@@ -184,10 +190,19 @@ instead of renumbering the column. Gaps start at 1000 and halve; the maths is un
 
 ## Design
 
-The board is deliberately not another cold grey Linear clone. The direction is **"ink and ember" —
-an editorial workspace**: a near-black warm canvas, film grain over every surface, hairline glass
-columns, and a single ember accent that earns its place by being the only saturated warm thing on
-screen.
+The board is a stack of **liquid-glass panes floating over an animated two-colour dither field**.
+Dark is hot pink ink on true black; light is electric blue ink on near-white. Nothing is a solid
+fill — every surface is translucency plus blur plus a specular rim, so the field stays alive behind
+the work.
+
+**The field** is a `Dithering` shader from
+[`@paper-design/shaders-react`](https://github.com/paper-design/shaders) — a `warp` pattern rendered
+through a 4×4 Bayer matrix, drifting at `speed: 0.1`. It is fixed behind everything, takes no
+pointer events, caps itself at ~2.1 M fragments so a 4K display doesn't pay 4× for a background,
+holds still under `prefers-reduced-motion`, and falls back to a static gradient in the same two
+colours when WebGL is unavailable. A veil sits between the field and the app — denser at the edges,
+thinner through the middle — so the pattern reads as texture rather than as noise competing with
+the tasks.
 
 **Type** — three voices, none of them Inter:
 
@@ -195,27 +210,70 @@ screen.
 - *Manrope* — the interface voice. Everything you read to get work done.
 - *JetBrains Mono* — the signal voice. Counts, keycaps, timestamps, uppercase micro-labels.
 
-**Colour** — one ember accent (`#FF6A3D`) for every call to action; four column hues (graphite,
-gold, iris, jade) that carry status and nothing else; three priority tints on the card spine.
-Everything else is derived from a single warm-ink neutral ramp. Both themes are defined as token
-overrides on `:root[data-theme]`, resolved before first paint by an inline script so there is never
-a light flash.
+**Colour** — one accent per theme (`#FF66CC` pink / `#1A5FE6` blue) for every call to action; four
+column hues (blue-slate, amber, violet, aqua) that carry status and nothing else; three priority
+tints on the card spine. Both themes are token overrides on `:root[data-theme]`, resolved before
+first paint by an inline script so there is never a light flash.
+
+Each card carries a soft diagonal wash of its own status hue, layered *over* the translucent fill as
+a `background-image` rather than mixed into it — so the dither field still reads through the glass
+instead of being painted away. The wash strengths are per-theme (`20%` dark, `13%` light): the dark
+hues are pastels on near-black and need more to register, while the light hues are saturated against
+a white card and would otherwise read as solid colour rather than a tint.
+
+**The glass recipe** — every pane is the same four ingredients: a translucent fill, a
+`backdrop-filter` blur with a saturation boost, a bright specular rim along the top inner edge with
+a soft shade along the bottom, and an outer drop shadow to lift it off the field. Only the columns,
+bars and overlays pay for a `backdrop-filter`; cards are frosted chips resting on the column's
+already-blurred pane, which keeps the blur count to about eight elements. A `@supports not
+(backdrop-filter: …)` block swaps in an opaque tint so text never lands on raw pattern.
 
 **Details worth looking for**
 
-- Film grain (`feTurbulence`, `mix-blend-mode: overlay`) and two slow drifting aurora fields —
-  large flat panels read as printed surfaces rather than flat vector.
 - A staggered page-load: columns rise on a 70 ms cadence, cards on 32 ms, and each column's accent
   rule draws itself in from the left.
 - The priority spine on each card grows taller on hover.
-- Mid-drag, the target column warms toward its own accent and a dashed ghost slot shows exactly
-  where the card will land; the overlay card tilts 2.2° and lifts.
+- Mid-drag, the target column lights **from within** in its own hue and a dashed ghost slot shows
+  exactly where the card will land; the airborne card carries its own blur, because there is no
+  pane beneath it to do the work.
 - Overdue badges pulse — and stop pulsing the moment a task reaches Done.
 - Statistics count up rather than snapping into place.
 - Every column has its own empty-state sentence, and a different one again when a filter is what
   emptied it.
 
-`prefers-reduced-motion` collapses all of it.
+`prefers-reduced-motion` collapses all of it, shader included.
+
+---
+
+## The landing page
+
+`/` is a marketing page for the board, built from the same vocabulary: the dither field, liquid
+glass, one accent, the three typographic voices. Structurally it follows the shape a modern SaaS
+landing page has settled on — sticky glass nav, hero with a floating work graph, proof strip,
+accordion feature, horizontally-scrolling card rail, an inverted band with tabbed panels, a
+pull-quote, and a get-started block.
+
+Three things worth calling out:
+
+- **The field had to be calmed locally.** The veil is tuned for the board, where opaque glass
+  columns cover most of the viewport. An open marketing page has nothing covering it, so the
+  pattern drowns the copy. The hero gets a soft radial pool of calm behind its text — leaving the
+  field loud at the edges where the graph nodes live — and text-heavy sections get a flat wash.
+- **The inverted band re-declares the dark tokens locally** rather than flipping the theme, so it
+  reads as a dark panel in *both* themes while keeping the theme's own accent (stepped up one stop
+  for legibility on near-black). The rhythm change is most of why the reference page works.
+- **The product visuals are CSS, not screenshots.** A PNG would be frozen in one theme; these
+  follow the light/dark toggle and stay sharp at any pixel density.
+
+Routing is a ~30-line path-based hook rather than a router dependency — which does mean the host
+needs an SPA rewrite, so `vercel.json`, `netlify.toml` and `public/_redirects` are all included.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/landing-hero-light.png" alt="Landing hero, light"><br><em>The same hero in light — blue on white.</em></td>
+<td width="50%"><img src="docs/screenshots/landing-inverted-band.png" alt="Inverted band"><br><em>The inverted band stays dark in both themes.</em></td>
+</tr>
+</table>
 
 ---
 
@@ -223,7 +281,9 @@ a light flash.
 
 ```
 src/
-├── App.tsx                  Shell, gating, filters, global shortcuts
+├── Root.tsx                 Route + theme, shared by both screens
+├── App.tsx                  Board shell, gating, filters, global shortcuts
+├── landing/                 Landing page — Hero, Sections, CSS-drawn Mocks
 ├── lib/
 │   ├── types.ts             Domain types + the DataClient interface
 │   ├── supabaseClient.ts    The single configured client (public anon key only)
@@ -238,7 +298,8 @@ src/
 │   └── useTheme.ts
 ├── components/              Board, Column, TaskCard, TaskDetail, Composer,
 │                            CommandPalette, ManagePanel, Toolbar, Masthead,
-│                            Rail, Gate, Toasts, Modal, Avatar, Icons
+│                            Rail, Gate, Toasts, Modal, Avatar, Icons,
+│                            ShaderBackground  ← the dither field + veil
 └── styles/                  tokens → base → layout → board → overlays
 ```
 
@@ -285,13 +346,17 @@ The board is fully operable without a pointer, and drag moves are announced to s
 npm run test
 ```
 
-18 tests, no network:
+24 tests, no network:
 
 - **`utils.test.ts`** — sparse-float ordering (including 12 successive same-slot inserts),
   local-time date maths, initials.
+- **`landing.test.tsx`** — the landing page renders at `/`, all seven feature cards are pitched, the
+  accordion and tabs behave, `/board` deep-links straight into the board, and the body overflow
+  flips with the route.
 - **`app.test.tsx`** — the real `App` against the sandbox client: seeding, the pulse summary,
-  creating a task, filtering and recovering, opening the detail panel, posting a comment, and
-  moving a task between columns.
+  creating a task, filtering and recovering, opening the detail panel, posting a comment, moving a
+  task between columns, and filter menus portalling out of the toolbar.
+- **`loading.test.tsx`** — the skeleton is framed by the real shell while the board fetches.
 
 Drag-and-drop itself was verified by driving a real Chrome session: the card moves columns, lands at
 the dropped index, highlights the target column in flight, and survives a reload.
@@ -305,6 +370,11 @@ Any static host. The build output is `dist/`, and there are no server routes to 
 **Vercel** — import the repo; framework preset *Vite*; build `npm run build`; output `dist`.
 **Netlify** — build `npm run build`; publish `dist`.
 **Cloudflare Pages** — build `npm run build`; output `dist`.
+
+The app serves two paths from one bundle, so every request has to fall through to `index.html`
+rather than 404 on a directory that isn't there. `vercel.json`, `netlify.toml` and
+`public/_redirects` are committed, so Vercel, Netlify and Cloudflare Pages each pick it up
+automatically.
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment variables **before**
 the first build. Vite inlines them at build time, so changing them later needs a redeploy.

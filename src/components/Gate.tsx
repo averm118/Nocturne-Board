@@ -1,12 +1,11 @@
 import { IconAlert, IconArrowRight, IconDatabase, IconExternal } from './Icons'
+import { ShaderBackground } from './ShaderBackground'
+import { useTheme } from '../hooks/useTheme'
 
+/** The gates render before the board exists, so they carry their own field. */
 function Atmosphere() {
-  return (
-    <>
-      <div className="shell__aurora" aria-hidden="true" />
-      <div className="shell__grain" aria-hidden="true" />
-    </>
-  )
+  const { theme } = useTheme()
+  return <ShaderBackground theme={theme} />
 }
 
 /** Shown while the guest session is being established. */

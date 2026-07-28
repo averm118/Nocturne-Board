@@ -57,7 +57,7 @@ export function Column({
       data-over={isDropTarget || undefined}
       style={
         {
-          '--accent': `var(${def.accent})`,
+          '--col': `var(${def.accent})`,
           '--i': index,
         } as React.CSSProperties
       }

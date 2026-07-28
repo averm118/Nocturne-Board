@@ -63,7 +63,7 @@ export function CommandPalette({
         label: 'New task',
         hint: 'N',
         icon: <IconPlus size={14} />,
-        tint: 'var(--ember)',
+        tint: 'var(--accent)',
         run: () => onNewTask('todo'),
       },
       ...COLUMNS.map((c) => ({

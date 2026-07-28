@@ -17,14 +17,22 @@
 
 /* ═══ column ══════════════════════════════════════════════════════════ */
 
+/* The column is the sheet of glass. Cards are frosted chips resting on it, so
+   only four elements in the board pay for a backdrop-filter. */
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--elev-2) 62%, transparent);
+  background: var(--elev-2);
   border: 1px solid var(--line);
-  backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 0 var(--underside),
+    var(--shadow-2);
   transition:
     background var(--t-2) var(--ease),
     border-color var(--t-2) var(--ease),
@@ -33,13 +41,25 @@
   animation-delay: calc(180ms + var(--i) * 70ms);
 }
 
-/* Live drop target: the whole column warms toward its own accent. */
+/* Light gathering along the top of the pane. */
+.column::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 120px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: linear-gradient(180deg, var(--rim-soft), transparent);
+  pointer-events: none;
+}
+
+/* Live drop target: the pane takes on its own accent and lights from within. */
 .column[data-over='true'] {
-  background: color-mix(in srgb, var(--accent) 7%, var(--elev-2));
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--col) 12%, var(--elev-2));
+  border-color: color-mix(in srgb, var(--col) 55%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent),
-    0 0 34px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+    inset 0 1px 0 var(--rim),
+    inset 0 0 40px -6px color-mix(in srgb, var(--col) 30%, transparent),
+    0 0 44px -10px color-mix(in srgb, var(--col) 55%, transparent);
 }
 
 .column__head {
@@ -58,8 +78,8 @@
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--accent) 70%, transparent);
+  background: var(--col);
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--col) 70%, transparent);
   rotate: 45deg;
   flex: 0 0 auto;
 }
@@ -81,7 +101,7 @@
 }
 
 .column__count b {
-  color: var(--accent);
+  color: var(--col);
   font-weight: 500;
 }
 
@@ -100,8 +120,8 @@
 }
 
 .column__add:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--col);
+  background: color-mix(in srgb, var(--col) 14%, transparent);
   transform: rotate(90deg);
 }
 
@@ -122,8 +142,8 @@
   border-radius: var(--r-pill);
   background: linear-gradient(
     90deg,
-    var(--accent) 0%,
-    color-mix(in srgb, var(--accent) 18%, transparent) 55%,
+    var(--col) 0%,
+    color-mix(in srgb, var(--col) 18%, transparent) 55%,
     transparent 100%
   );
   transform-origin: left;
@@ -155,7 +175,7 @@
 
 .column__empty svg {
   margin: 0 auto 10px;
-  color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: color-mix(in srgb, var(--col) 55%, transparent);
 }
 
 .column__empty p {
@@ -178,8 +198,8 @@
 }
 
 .column__empty button:hover {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--col);
+  border-color: var(--col);
 }
 
 /* Shown instead of the copy above when a filter hides everything. */
@@ -199,9 +219,19 @@
   gap: 8px;
   padding: 12px 13px 11px 15px;
   border-radius: var(--r-md);
-  background: var(--elev-3);
+  /* The fill stays translucent; the hue rides on top as an image layer, so the
+     dither field still reads through the card instead of being mixed away. */
+  background-color: var(--elev-3);
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--card-hue, var(--col-todo)) var(--tint-hi), transparent) 0%,
+    color-mix(in srgb, var(--card-hue, var(--col-todo)) var(--tint-lo), transparent) 58%,
+    transparent 100%
+  );
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-1);
+  box-shadow:
+    inset 0 1px 0 var(--rim-soft),
+    var(--shadow-1);
   cursor: grab;
   text-align: left;
   overflow: hidden;
@@ -214,20 +244,39 @@
   animation-delay: calc(340ms + var(--i) * 32ms);
 }
 
+/* Each card carries its own status hue rather than inheriting the column's.
+   Deliberately a separate variable from `--col`: during a drag the ghost slot
+   should take the hue of the column it is hovering, not the one it came from. */
+.card[data-status='todo'] {
+  --card-hue: var(--col-todo);
+}
+.card[data-status='in_progress'] {
+  --card-hue: var(--col-progress);
+}
+.card[data-status='in_review'] {
+  --card-hue: var(--col-review);
+}
+.card[data-status='done'] {
+  --card-hue: var(--col-done);
+}
+
 /* A hairline of light along the top edge, as on a physical card. */
 .card::after {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--sheen) 30%, var(--sheen) 70%, transparent);
+  background: linear-gradient(90deg, transparent, var(--rim) 30%, var(--rim) 70%, transparent);
   pointer-events: none;
 }
 
+/* `background-color`, not `background` — the shorthand would drop the tint. */
 .card:hover {
-  background: var(--elev-4);
-  border-color: var(--line-2);
-  box-shadow: var(--shadow-2);
+  background-color: var(--elev-4);
+  border-color: color-mix(in srgb, var(--card-hue, var(--line-2)) 30%, var(--line-2));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    var(--shadow-2);
   transform: translateY(-1px);
 }
 
@@ -368,10 +417,12 @@
   border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
+/* Brand accent, not the column hue — "due today" means the same thing
+   wherever the card happens to be sitting. */
 .due[data-tone='today'] {
-  color: var(--ember);
-  background: var(--ember-wash);
-  border-color: var(--ember-line);
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-color: var(--accent-line);
 }
 
 .due[data-tone='soon'] {
@@ -414,9 +465,9 @@
 }
 
 .card--ghost {
-  background: color-mix(in srgb, var(--accent, var(--ember)) 6%, transparent);
+  background: color-mix(in srgb, var(--col, var(--accent)) 8%, transparent);
   border-style: dashed;
-  border-color: color-mix(in srgb, var(--accent, var(--ember)) 40%, transparent);
+  border-color: color-mix(in srgb, var(--col, var(--accent)) 45%, transparent);
   box-shadow: none;
 }
 
@@ -424,13 +475,18 @@
   display: none;
 }
 
-/* The card under the pointer. Lifted, tilted, and clearly airborne. */
+/* The card under the pointer. Airborne, so unlike a resting card it carries
+   its own blur — there is no column pane beneath it to do the work. */
 .card--overlay {
   cursor: grabbing;
   animation: none;
   border-color: var(--line-3);
-  background: var(--elev-4);
-  box-shadow: var(--shadow-lift);
+  background-color: var(--elev-4);
+  backdrop-filter: blur(var(--glass-blur-heavy)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur-heavy)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    var(--shadow-lift);
   transform: rotate(2.2deg) scale(1.028);
   transition: none;
 }

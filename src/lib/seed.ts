@@ -108,7 +108,7 @@ export const SEED_TASKS: SeedTask[] = [
   },
   {
     title: 'Type scale & colour tokens',
-    description: 'One ember accent, four column hues, everything else derived.',
+    description: 'Pink on black, blue on white. One accent, four column hues, everything derived.',
     status: 'done',
     priority: 'normal',
     assignees: ['nadia'],

@@ -8,9 +8,9 @@
 | | |
 |---|---|
 | **Name** | `[your name]` |
-| **Live app** | `[https://your-app.vercel.app]` |
+| **Live app** | `[https://your-app.vercel.app]` — landing at `/`, board at `/board` |
 | **Repository** | `[https://github.com/you/nocturne-board]` |
-| **Stack** | React 19 · TypeScript · Vite · Supabase (Postgres + Auth + Realtime) · dnd-kit |
+| **Stack** | React 19 · TypeScript · Vite · Supabase (Postgres + Auth + Realtime) · dnd-kit · paper-design shaders |
 
 ---
 
@@ -28,32 +28,56 @@ one guest can never see or touch another's rows even though the browser holds a 
 ### Design decisions
 
 **A point of view, not a template.** The brief asked for something that doesn't look like a generic
-todo list, so the board commits to a direction — *"ink and ember", an editorial workspace*: a
-near-black warm canvas with film grain over every surface, hairline glass columns, and one ember
-accent (`#FF6A3D`) that earns attention by being the only saturated warm thing on screen.
+todo list, so the board commits to a direction — **liquid-glass panes floating over an animated
+two-colour dither field**. Dark is hot pink ink on true black; light is electric blue ink on
+near-white. Nothing in the interface is a solid fill.
+
+**The field.** A `Dithering` shader from `@paper-design/shaders-react` — a `warp` pattern rendered
+through a 4×4 Bayer matrix, drifting at `speed: 0.1`. It is fixed behind everything, takes no
+pointer events, caps itself at ~2.1 M fragments so a 4K display doesn't pay 4× for a background,
+holds still under `prefers-reduced-motion`, and falls back to a static gradient in the same two
+colours when WebGL is unavailable. A veil sits between the field and the app — denser at the edges,
+thinner through the middle — so the pattern reads as texture rather than as noise competing with the
+tasks. The light veil is deliberately thinner than the dark one, because blue-on-white is inherently
+lower contrast than pink-on-black and would otherwise disappear.
+
+**The glass recipe.** Every pane is the same four ingredients: a translucent fill, a
+`backdrop-filter` blur with a saturation boost, a bright specular rim along the top inner edge with
+a soft shade along the bottom, and an outer drop shadow to lift it off the field. Only columns, bars
+and overlays pay for a `backdrop-filter` — cards are frosted chips resting on the column's
+already-blurred pane — which keeps the blur count to roughly eight elements instead of thirty. A
+`@supports not (backdrop-filter: …)` block swaps in an opaque tint so text never lands on raw
+pattern.
 
 **Three typographic voices, none of them Inter.** *Instrument Serif* is the display voice (masthead,
 panel titles, empty states, numerals). *Manrope* is the interface voice. *JetBrains Mono* is the
 signal voice — counts, keycaps, timestamps, uppercase micro-labels. Giving each job its own typeface
 is what makes the hierarchy legible without heavy borders or boxes.
 
-**Colour carries meaning, never decoration.** One ember accent for every call to action. Four column
-hues — graphite, gold, iris, jade — that mean status and nothing else. Three priority tints, shown
-as a spine down the left edge of each card so you can read the urgency of a whole column at a
-glance. Every other surface is derived from a single warm-ink neutral ramp.
+**Colour carries meaning, never decoration.** One accent per theme (`#FF66CC` pink / `#1A5FE6` blue)
+for every call to action. Four column hues — blue-slate, amber, violet, aqua — that mean status and
+nothing else. Three priority tints, shown as a spine down the left edge of each card so you can read
+the urgency of a whole column at a glance.
 
-**The drag is the product.** Mid-drag, the destination column warms toward its own accent, a dashed
-ghost slot opens exactly where the card will land, and the card under the pointer tilts 2.2° and
-lifts on a heavy shadow. The card commits optimistically on drop and rolls back visibly if the write
-fails.
+Each card also carries a soft diagonal wash of its own status hue, layered *over* the translucent
+fill as a `background-image` rather than mixed into it, so the dither field still reads through the
+glass instead of being painted away. Wash strength is tuned per theme (`20%` dark, `13%` light) —
+the dark hues are pastels on near-black and need more to register, the light hues are saturated
+against a white card and would otherwise read as solid colour.
+
+**The drag is the product.** Mid-drag, the destination column lights *from within* in its own hue, a
+dashed ghost slot opens exactly where the card will land, and the card under the pointer tilts 2.2°,
+lifts on a heavy shadow, and carries its own blur — there is no pane beneath it to do that work. The
+card commits optimistically on drop and rolls back visibly if the write fails.
 
 **States are designed, not defaulted.** A skeleton board that matches the real board's rhythm so
 nothing shifts when data lands. A different empty-state sentence for every column — and a different
 one again when a *filter* is what emptied it. Errors name the actual cause: a missing table, a
 disabled auth provider and a dead connection each get their own message and their own fix.
 
-**Two themes, both intentional.** Dark is ink; light is parchment, not plain white. The theme is
-resolved by an inline script before first paint, so there is never a flash.
+**Two themes, both fully designed.** Not a palette inversion — the veil density, the glass tints and
+the rim brightness are all tuned separately per theme. The theme is resolved by an inline script
+before first paint, so there is never a flash.
 
 ---
 
@@ -253,7 +277,7 @@ npm install
 
 ```bash
 npm run dev      # http://localhost:5173
-npm run test     # 18 tests
+npm run test     # 24 tests
 npm run build    # typecheck + production bundle to dist/
 ```
 
@@ -303,7 +327,7 @@ flight, so a card is never yanked out from under the cursor.
 reader announcements; focus trapped in dialogs and returned on close; one visible focus ring;
 `prefers-reduced-motion` collapses every animation.
 
-**Testing.** 18 Vitest tests covering ordering maths, local-time date handling, and the real `App`
+**Testing.** 24 Vitest tests covering ordering maths, local-time date handling, and the real `App`
 end-to-end against the sandbox client — seeding, the summary panel, creating a task, filtering and
 recovering, the detail panel, posting a comment, and moving a task between columns. Drag-and-drop
 itself was verified by driving a real Chrome session: the card changes column, lands at the dropped
