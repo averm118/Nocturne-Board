@@ -10,8 +10,8 @@ in the light.
 ![The landing page in dark mode](docs/screenshots/landing-hero-dark.png)
 ![The board in dark mode](docs/screenshots/board-dark.png)
 
-- **Live demo:** _add your deployed URL here_
-- **Repository:** _add your GitHub URL here_
+- **Live demo:** https://nocturne-board.vercel.app/
+- **Repository:** https://github.com/averm118/Nocturne-Board
 
 Two screens: a landing page at `/` and the board itself at `/board`.
 
@@ -97,52 +97,6 @@ Two screens: a landing page at `/` and the board itself at `/board`.
 <td><img src="docs/screenshots/command-palette.png" alt="Command palette"><br><em>⌘K opens the command palette.</em></td>
 </tr>
 </table>
-
----
-
-## Running it
-
-```bash
-npm install
-npm run dev          # http://localhost:5173
-```
-
-With no `.env.local`, the app opens a setup screen with a **"Explore the board first"** button that
-runs the whole UI against a local-storage sandbox — no account, no network. That path exists so the
-board can be evaluated the moment the repo is cloned. **It is not the default:** the instant valid
-credentials are present, the app talks to Postgres instead and the sandbox is unreachable.
-
-| Script | |
-|---|---|
-| `npm run dev` | Dev server with HMR |
-| `npm run build` | Typecheck, then production bundle to `dist/` |
-| `npm run preview` | Serve the built bundle |
-| `npm run test` | Vitest suite (24 tests) |
-| `npm run typecheck` | `tsc -b`, no emit |
-
----
-
-## Supabase setup
-
-1. Create a free project at [supabase.com/dashboard](https://supabase.com/dashboard).
-2. Open the **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql) top to bottom. It is
-   idempotent — safe to re-run.
-3. Go to **Authentication → Sign In / Providers** and enable **Anonymous sign-ins**. *(This is the
-   one step that cannot be done from SQL. Skip it and the app will tell you so, by name.)*
-4. Copy the env template and fill it in:
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-   ```ini
-   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-public-anon-key
-   ```
-
-   Both values come from **Project Settings → API**. Use the **`anon` / publishable** key only.
-
-5. Restart `npm run dev`. The first launch creates a guest user and seeds a small starter board.
 
 ---
 
@@ -402,70 +356,3 @@ in flight.
 The board is fully operable without a pointer, and drag moves are announced to screen readers.
 
 ---
-
-## Tests
-
-```bash
-npm run test
-```
-
-24 tests, no network:
-
-- **`utils.test.ts`** — sparse-float ordering (including 12 successive same-slot inserts),
-  local-time date maths, initials.
-- **`landing.test.tsx`** — the landing page renders at `/`, all seven feature cards are pitched, the
-  accordion and tabs behave, `/board` deep-links straight into the board, and the body overflow
-  flips with the route.
-- **`app.test.tsx`** — the real `App` against the sandbox client: seeding, the pulse summary,
-  creating a task, filtering and recovering, opening the detail panel, posting a comment, moving a
-  task between columns, and filter menus portalling out of the toolbar.
-- **`loading.test.tsx`** — the skeleton is framed by the real shell while the board fetches.
-
-Drag-and-drop itself was verified by driving a real Chrome session: the card moves columns, lands at
-the dropped index, highlights the target column in flight, and survives a reload.
-
----
-
-## Deploying
-
-Any static host. The build output is `dist/`, and there are no server routes to rewrite.
-
-**Vercel** — import the repo; framework preset *Vite*; build `npm run build`; output `dist`.
-**Netlify** — build `npm run build`; publish `dist`.
-**Cloudflare Pages** — build `npm run build`; output `dist`.
-
-The app serves two paths from one bundle, so every request has to fall through to `index.html`
-rather than 404 on a directory that isn't there. `vercel.json`, `netlify.toml` and
-`public/_redirects` are committed, so Vercel, Netlify and Cloudflare Pages each pick it up
-automatically.
-
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment variables **before**
-the first build. Vite inlines them at build time, so changing them later needs a redeploy.
-
-> One nice consequence of that: build without credentials and Rollup tree-shakes `@supabase/supabase-js`
-> out of the bundle entirely (213 kB saved). The client library ships only when the app is actually
-> configured to use it.
-
----
-
-## Trade-offs
-
-**What I would do next, with more time.**
-
-- **Undo.** Deletes are confirm-in-place rather than undoable, because an undo that silently
-  re-creates the row under a new `id` would orphan its comments and activity. Doing it properly
-  means a soft-delete column and a restore path.
-- **A single ordering write.** Moving a card issues one `UPDATE`. Moving many in sequence issues
-  many. A `move_task(task_id, status, position)` Postgres function would make it atomic and let the
-  server, not the client, own position arithmetic.
-- **Float exhaustion.** Halving the gap forever eventually hits float precision — roughly 50
-  same-slot inserts. Production would renormalise a column in the background once gaps get small.
-- **Comment authorship.** Comments are attributed to the first team member, since a guest has no
-  identity of their own. A real build would let you pick who you are, or tie members to invited
-  users.
-- **Realtime is coarse.** A remote change triggers a full board refetch rather than applying the
-  delta. It is correct and simple; at a few thousand tasks it would need to be surgical.
-- **Members aren't users.** They are labels for people that live only on your board — the assessment
-  scopes auth to guest sessions, so there is no invite flow. Sharing a board means real multi-user
-  auth and a `boards` table with membership.
-- **Sub-tasks, attachments and multiple boards** are all out of scope here.
